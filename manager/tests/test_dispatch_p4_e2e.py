@@ -515,13 +515,16 @@ class PhaseP4EndToEndTests(unittest.TestCase):
                         "packet_id": "pkt-live-blocker",
                         "lane": "terra",
                         "pool": "chatgpt",
+                        "workspace": str(env["repo"]),
                         "write_scope": ["src/**"],
                         "pid": os.getpid(),
                         "runner_pid": os.getpid(),
                         "boot_time": format_utc_iso(utc_now()),
                     },
                 )
-            cw, rw = submit_packet(pkt_wait_timeout, wait_poll_s=0.05, **kw)
+            cw, rw = submit_packet(
+                pkt_wait_timeout, wait_poll_s=0.05, hub_command_override=timed_cmd, **kw
+            )
             self.assertEqual(cw, 5, msg=rw)
 
     def test_worktree_isolation_and_autoreview_over_30_lines(self) -> None:
