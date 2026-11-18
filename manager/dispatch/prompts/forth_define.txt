@@ -1,0 +1,17 @@
+# Forth Word Definition: {title}
+Packet: {packet_id} | Mode: {mode}
+Workspace: {workspace}
+
+{read_only_rule}
+
+## Write Scope
+{write_scope}
+
+## Read Scope
+{read_scope}
+
+## Named Checks
+{checks}
+
+## Brief
+{brief}

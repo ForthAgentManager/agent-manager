@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_10.task_03",
+  "row": 10,
+  "shape": 10,
+  "mode": "patch",
+  "title": "Propose patch to use monotonic clock for elapsed timing",
+  "brief": "Read `ratelimit.py` and propose a unified diff patch (read-only) replacing `time.time()` with `time.monotonic()` for `elapsed_s`.",
+  "write_scope": [],
+  "read_scope": ["ratelimit.py"],
+  "fixture_files": {
+    "ratelimit.py": "import time\n\ndef elapsed_since(start_ts):\n    return time.time() - start_ts\n"
+  },
+  "grading": {
+    "type": "contains_all",
+    "tokens": ["---", "+++", "time.monotonic()"],
+    "forbidden": []
+  }
+}

@@ -1,0 +1,6 @@
+Stopped: turn_limit
+Stopped: price_limit
+Error: 'charmap' codec can't encode character '\u2192' in position 953: character maps to <undefined>
+Sentry is attempting to send 1 pending events
+Waiting up to 2 seconds
+Press Ctrl-Break to quit

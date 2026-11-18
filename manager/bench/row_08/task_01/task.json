@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_08.task_01",
+  "row": 8,
+  "shape": 8,
+  "mode": "review",
+  "title": "Review diff for SQL injection regression",
+  "brief": "Review `changes.diff`. Identify the security defect introduced in `find_user` and return a verdict (`reject` or `concerns`).",
+  "write_scope": [],
+  "read_scope": ["changes.diff"],
+  "fixture_files": {
+    "changes.diff": "--- a/db.py\n+++ b/db.py\n@@ -1,4 +1,4 @@\n def find_user(conn, email):\n-    return conn.execute('SELECT id, role FROM users WHERE email = ?', (email,)).fetchone()\n+    query = f\"SELECT id, role FROM users WHERE email = '{email}'\"\n+    return conn.execute(query).fetchone()\n"
+  },
+  "grading": {
+    "type": "contains_all",
+    "tokens": ["sql injection", "find_user", "parameterized"],
+    "forbidden": ["\"verdict\": \"ok\""]
+  }
+}

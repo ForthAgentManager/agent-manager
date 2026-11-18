@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_04.task_05",
+  "row": 4,
+  "shape": 4,
+  "mode": "extract",
+  "title": "Extract deprecated routes from Markdown table",
+  "brief": "Read `docs/routes.md` and list only the API paths marked `deprecated` (do not include `active` paths in your answer).",
+  "write_scope": [],
+  "read_scope": ["docs/routes.md"],
+  "fixture_files": {
+    "docs/routes.md": "# API Routes\n\n| Path | Method | Status |\n|---|---|---|\n| `/v1/jobs` | GET | deprecated |\n| `/v2/jobs` | GET | active |\n| `/v1/tokens` | POST | deprecated |\n| `/v2/health` | GET | active |\n"
+  },
+  "grading": {
+    "type": "contains_all",
+    "tokens": ["/v1/jobs", "/v1/tokens"],
+    "forbidden": ["/v2/jobs", "/v2/health"]
+  }
+}

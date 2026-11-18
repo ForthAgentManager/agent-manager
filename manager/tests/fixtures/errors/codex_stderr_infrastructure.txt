@@ -1,0 +1,7 @@
+2026-10-25T15:15:41.766401Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("error decoding response body")))
+2026-10-25T15:15:45.576681Z ERROR codex_models_manager::manager: failed to refresh available models: request timed out
+2026-11-09T10:01:58.076386Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"Failed to create unified exec process: The directory name is invalid. (os error 267)\")" }
+2026-11-09T11:39:18.354909Z ERROR codex_core::session: failed to record rollout items: thread <REDACTED_THREAD_ID> not found
+2026-10-25T17:50:00.376655Z ERROR codex_core::tools::router: error=apply_patch verification failed: invalid patch: The last line of the patch must be '*** End Patch'
+Host PC rebooted while the worker was running; process killed
+Runner died mid-run (no turn.completed); likely killed with the launching shell job object

@@ -1,0 +1,22 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_04.task_03",
+  "row": 4,
+  "shape": 4,
+  "mode": "extract",
+  "title": "Extract category totals from CSV expenses",
+  "brief": "Read `data/expenses.csv` and output a JSON object with keys `total_usd` (number), `cloud_usd` (number), and `row_count` (integer).",
+  "write_scope": [],
+  "read_scope": ["data/expenses.csv"],
+  "fixture_files": {
+    "data/expenses.csv": "date,category,amount_usd\n2026-11-10,cloud,12.50\n2026-11-11,hardware,45.00\n2026-11-12,cloud,7.50\n2026-11-13,books,20.00\n"
+  },
+  "grading": {
+    "type": "exact_json",
+    "expected": {
+      "total_usd": 85.0,
+      "cloud_usd": 20.0,
+      "row_count": 4
+    }
+  }
+}

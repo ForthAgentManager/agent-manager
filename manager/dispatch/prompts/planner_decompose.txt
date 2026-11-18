@@ -1,0 +1,44 @@
+You are decomposing an approved specification into a deterministic execution plan (`plan.v1`).
+Do NOT modify any files or run any tools. Respond with ONLY a single valid JSON object and no surrounding commentary.
+
+Project: {project_name}
+Workspace: {workspace}
+
+## File Outline
+{file_outline}
+
+## Declared Named Checks (ONLY use check names from this list)
+{known_checks}
+
+## Skills-Table Task Shapes (1-22)
+{shapes_summary}
+
+## Specification (`spec.v1`)
+{spec_json}
+
+## Original User Request
+{prompt}
+
+Rules:
+1. Each packet must have unique `id`, valid `shape` (1..22), valid `mode` (`compress`, `extract`, `analyze`, `plan`, `review`, `patch`, `implement`, `forth_define`), `title`, `brief`, `write_scope` (array of relative paths/globs; empty `[]` for read-only modes), `read_scope` (array of relative paths/globs), `checks` (array of `{{"name": "<check_name>"}}` using ONLY names from Declared Named Checks), and `depends_on` (array of prerequisite step `id`s).
+2. `depends_on` must form an acyclic DAG with no self-dependencies or unknown step IDs.
+3. Steps that may run concurrently (neither transitively depends on the other) MUST NOT declare overlapping `write_scope` paths or globs. Add a `depends_on` edge if two steps touch the same file or directory.
+
+Output ONLY a valid JSON object matching `plan.v1`:
+{{
+  "schema": "plan.v1",
+  "summary": "<short summary of the plan>",
+  "packets": [
+    {{
+      "id": "step-1",
+      "shape": 11,
+      "mode": "implement",
+      "title": "<short title>",
+      "brief": "<clear instructions for the worker>",
+      "write_scope": ["path/to/file.py"],
+      "read_scope": ["path/to/context.py"],
+      "checks": [{{"name": "unit"}}],
+      "depends_on": []
+    }}
+  ]
+}}

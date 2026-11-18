@@ -1,0 +1,14 @@
+*.pyc
+__pycache__/
+.export-marker
+agent_prompt.txt
+agent_reply.txt
+agent_stderr.txt
+agent_candidate.f
+agent_check.txt
+forth-agent.local.json
+forth/jobs/
+forth/skills/*
+!forth/skills/manifest.f
+manager/.dispatch/
+.worker-hub/

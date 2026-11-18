@@ -1,0 +1,613 @@
+{
+  "schema": "dispatch.rendered.worker_registry.v1",
+  "source_schema": "dispatch.lanes.v1",
+  "lanes": {
+    "local.compress": {
+      "pool": "local",
+      "state": "paused",
+      "paused_reason": "no_cli",
+      "launcher": "localscout",
+      "family": "qwen",
+      "modes": [
+        "compress",
+        "extract",
+        "analyze"
+      ],
+      "hosts": [
+        "hosta"
+      ],
+      "model": "moe"
+    },
+    "local.plan": {
+      "pool": "local",
+      "state": "paused",
+      "paused_reason": "no_cli",
+      "launcher": "localscout",
+      "family": "qwen",
+      "modes": [
+        "analyze",
+        "plan"
+      ],
+      "hosts": [
+        "hosta"
+      ],
+      "model": "moe"
+    },
+    "local.review": {
+      "pool": "local",
+      "state": "paused",
+      "paused_reason": "no_cli",
+      "launcher": "localscout",
+      "family": "qwen",
+      "modes": [
+        "review"
+      ],
+      "hosts": [
+        "hosta"
+      ],
+      "model": "moe"
+    },
+    "local.forth": {
+      "pool": "local",
+      "state": "active",
+      "launcher": "localscout",
+      "family": "qwen",
+      "modes": [
+        "forth_define"
+      ],
+      "hosts": [
+        "hosta"
+      ],
+      "model": "q14"
+    },
+    "luna": {
+      "pool": "chatgpt",
+      "state": "active",
+      "launcher": "hub",
+      "family": "openai",
+      "modes": [
+        "compress",
+        "extract",
+        "analyze",
+        "review",
+        "patch",
+        "implement"
+      ],
+      "hosts": "all",
+      "expect_model": "gpt-6-luna"
+    },
+    "terra-medium": {
+      "pool": "chatgpt",
+      "state": "active",
+      "launcher": "hub",
+      "family": "openai",
+      "modes": [
+        "analyze",
+        "review",
+        "patch",
+        "implement"
+      ],
+      "hosts": "all",
+      "expect_model": "gpt-6.1-terra"
+    },
+    "terra": {
+      "pool": "chatgpt",
+      "state": "active",
+      "launcher": "hub",
+      "family": "openai",
+      "modes": [
+        "analyze",
+        "review",
+        "patch",
+        "implement",
+        "forth_define"
+      ],
+      "hosts": "all",
+      "expect_model": "gpt-6.1-terra"
+    },
+    "terra-xhigh": {
+      "pool": "chatgpt",
+      "state": "active",
+      "launcher": "hub",
+      "family": "openai",
+      "modes": [
+        "analyze",
+        "review",
+        "patch",
+        "implement"
+      ],
+      "hosts": "all",
+      "expect_model": "gpt-6.1-terra"
+    },
+    "sonnet": {
+      "pool": "anthropic",
+      "state": "active",
+      "launcher": "hub",
+      "family": "anthropic",
+      "modes": [
+        "analyze",
+        "review",
+        "patch",
+        "implement",
+        "forth_define"
+      ],
+      "hosts": "all",
+      "expect_model": "sonnet"
+    },
+    "hydrogen-high": {
+      "pool": "google",
+      "state": "active",
+      "launcher": "hub",
+      "family": "google",
+      "modes": [
+        "analyze",
+        "review",
+        "patch",
+        "implement"
+      ],
+      "hosts": "all",
+      "expect_model": "gemini-4-hydrogen-high",
+      "model_locked": true
+    },
+    "mistral.extract": {
+      "pool": "mistral",
+      "state": "experimental",
+      "launcher": "vibe",
+      "family": "mistral",
+      "modes": [
+        "extract",
+        "analyze"
+      ],
+      "hosts": [
+        "hosta"
+      ],
+      "model": "devstral-small"
+    },
+    "mistral.analyze": {
+      "pool": "mistral",
+      "state": "experimental",
+      "launcher": "vibe",
+      "family": "mistral",
+      "modes": [
+        "analyze"
+      ],
+      "hosts": [
+        "hosta"
+      ],
+      "model": "mistral-medium-3.5"
+    },
+    "mistral.review": {
+      "pool": "mistral",
+      "state": "experimental",
+      "launcher": "vibe",
+      "family": "mistral",
+      "modes": [
+        "review"
+      ],
+      "hosts": [
+        "hosta"
+      ],
+      "model": "mistral-medium-3.5"
+    },
+    "coordinator": {
+      "pseudo": "handback"
+    },
+    "deterministic": {
+      "pseudo": "reject",
+      "message": "no model: use shell/rg or LocalScout read tools"
+    }
+  },
+  "routing": {
+    "default": "coordinator",
+    "matrix": [
+      {
+        "shape": 1,
+        "task_type": "exact search, listing, counting",
+        "primary": "deterministic",
+        "fallback": [],
+        "route": [
+          {
+            "lane": "deterministic"
+          }
+        ],
+        "requires": [],
+        "notes": "Never a model; use shell, rg, or LocalScout repo_grep / find_symbol"
+      },
+      {
+        "shape": 2,
+        "task_type": "reading a large source file",
+        "primary": "deterministic",
+        "fallback": [],
+        "route": [
+          {
+            "lane": "deterministic"
+          }
+        ],
+        "requires": [],
+        "notes": "No model involved; use LocalScout read_outline, then read_symbol"
+      },
+      {
+        "shape": 3,
+        "task_type": "compress logs/diffs",
+        "primary": "local.compress",
+        "fallback": [
+          "luna"
+        ],
+        "route": [
+          {
+            "lane": "local.compress"
+          },
+          {
+            "lane": "luna"
+          }
+        ],
+        "requires": [],
+        "notes": "Passed at 0.83; inputs over ~10k tokens go straight to luna"
+      },
+      {
+        "shape": 4,
+        "task_type": "narrow extraction or classification over named files",
+        "primary": "luna",
+        "fallback": [
+          "local.compress",
+          "mistral.extract",
+          "coordinator"
+        ],
+        "route": [
+          {
+            "lane": "luna"
+          },
+          {
+            "lane": "local.compress"
+          },
+          {
+            "lane": "mistral.extract",
+            "gate": "bakeoff:M10"
+          },
+          {
+            "lane": "coordinator"
+          }
+        ],
+        "requires": [],
+        "notes": "Cheap to verify; mistral.extract (devstral-small) gated on bakeoff:M10"
+      },
+      {
+        "shape": 5,
+        "task_type": "repository triage (where is X, which files matter)",
+        "primary": "local.plan",
+        "fallback": [
+          "terra-medium"
+        ],
+        "route": [
+          {
+            "lane": "local.plan"
+          },
+          {
+            "lane": "terra-medium"
+          }
+        ],
+        "requires": [],
+        "notes": "Passed at 1.00 (~26 s/case); pass outlines as evidence to terra-medium"
+      },
+      {
+        "shape": 6,
+        "task_type": "bounded analysis across a few files",
+        "primary": "terra-medium",
+        "fallback": [
+          "hydrogen-high",
+          "mistral.analyze",
+          "coordinator"
+        ],
+        "route": [
+          {
+            "lane": "terra-medium"
+          },
+          {
+            "lane": "hydrogen-high"
+          },
+          {
+            "lane": "mistral.analyze",
+            "gate": "bakeoff:M10"
+          },
+          {
+            "lane": "coordinator"
+          }
+        ],
+        "requires": [],
+        "notes": "mistral.analyze (mistral-medium-3.5) gated on bakeoff:M10"
+      },
+      {
+        "shape": 7,
+        "task_type": "first look at 1 to 8 files for defects",
+        "primary": "local.review",
+        "fallback": [
+          "terra-medium"
+        ],
+        "route": [
+          {
+            "lane": "local.review"
+          },
+          {
+            "lane": "terra-medium"
+          }
+        ],
+        "requires": [],
+        "notes": "Passed at 0.70 recall with 1.3 false claims/file; findings are leads"
+      },
+      {
+        "shape": 8,
+        "task_type": "review of a diff",
+        "primary": "terra",
+        "fallback": [
+          "hydrogen-high",
+          "mistral.review",
+          "coordinator"
+        ],
+        "route": [
+          {
+            "lane": "terra"
+          },
+          {
+            "lane": "hydrogen-high"
+          },
+          {
+            "lane": "mistral.review",
+            "gate": "bakeoff:M10"
+          },
+          {
+            "lane": "coordinator"
+          }
+        ],
+        "requires": [],
+        "notes": "Every diff over ~30 lines; prefer a second model family from implementer"
+      },
+      {
+        "shape": 9,
+        "task_type": "security, privacy, concurrency, state ordering",
+        "primary": "terra-xhigh",
+        "fallback": [
+          "coordinator"
+        ],
+        "route": [
+          {
+            "lane": "terra-xhigh"
+          },
+          {
+            "lane": "coordinator"
+          }
+        ],
+        "requires": [],
+        "notes": "Named hard questions only; no max lane so escalates to coordinator"
+      },
+      {
+        "shape": 10,
+        "task_type": "patch proposal for named files",
+        "primary": "terra",
+        "fallback": [
+          "hydrogen-high"
+        ],
+        "route": [
+          {
+            "lane": "terra"
+          },
+          {
+            "lane": "hydrogen-high"
+          }
+        ],
+        "requires": [],
+        "notes": "Read-only patch proposal"
+      },
+      {
+        "shape": 11,
+        "task_type": "implementation with tests from a precise spec",
+        "primary": "terra",
+        "fallback": [
+          "hydrogen-high",
+          "sonnet"
+        ],
+        "route": [
+          {
+            "lane": "terra"
+          },
+          {
+            "lane": "hydrogen-high"
+          },
+          {
+            "lane": "sonnet"
+          }
+        ],
+        "requires": [],
+        "notes": "Worktree per job; clean tree and declared check"
+      },
+      {
+        "shape": 12,
+        "task_type": "implementation in dirty tree or needing ad-hoc runs/debugger/hardware",
+        "primary": "sonnet",
+        "fallback": [
+          "coordinator"
+        ],
+        "route": [
+          {
+            "lane": "sonnet"
+          },
+          {
+            "lane": "coordinator"
+          }
+        ],
+        "requires": [],
+        "notes": "For dirty trees or ad-hoc runs/debugger/hardware"
+      },
+      {
+        "shape": 13,
+        "task_type": "tracing behavior across modules",
+        "primary": "sonnet",
+        "fallback": [
+          "coordinator"
+        ],
+        "route": [
+          {
+            "lane": "sonnet"
+          },
+          {
+            "lane": "coordinator"
+          }
+        ],
+        "requires": [],
+        "notes": "Evidence not known in advance; agy-pro removed so fallback is coordinator"
+      },
+      {
+        "shape": 14,
+        "task_type": "tests for an intended behavior change",
+        "primary": "terra",
+        "fallback": [
+          "hydrogen-high"
+        ],
+        "route": [
+          {
+            "lane": "terra"
+          },
+          {
+            "lane": "hydrogen-high"
+          }
+        ],
+        "requires": [],
+        "notes": "Never special-case tests in production code"
+      },
+      {
+        "shape": 15,
+        "task_type": "comment and documentation rewrites",
+        "primary": "terra-medium",
+        "fallback": [
+          "luna"
+        ],
+        "route": [
+          {
+            "lane": "terra-medium"
+          },
+          {
+            "lane": "luna"
+          }
+        ],
+        "requires": [],
+        "notes": "Use luna for small comment/doc rewrites"
+      },
+      {
+        "shape": 16,
+        "task_type": "assembler and Forth edits",
+        "primary": "terra",
+        "fallback": [
+          "sonnet"
+        ],
+        "route": [
+          {
+            "lane": "terra"
+          },
+          {
+            "lane": "sonnet"
+          }
+        ],
+        "requires": [],
+        "notes": "Pattern T7: build script as the named check"
+      },
+      {
+        "shape": 17,
+        "task_type": "VB.NET, C#, WinForms",
+        "primary": "terra",
+        "fallback": [
+          "sonnet"
+        ],
+        "route": [
+          {
+            "lane": "terra"
+          },
+          {
+            "lane": "sonnet"
+          }
+        ],
+        "requires": [],
+        "notes": "Use dotnet build as named check; sonnet for UI-heavy work; no VB test project for some modules"
+      },
+      {
+        "shape": 18,
+        "task_type": "C++ and JUCE",
+        "primary": "terra",
+        "fallback": [
+          "sonnet"
+        ],
+        "route": [
+          {
+            "lane": "terra"
+          },
+          {
+            "lane": "sonnet"
+          }
+        ],
+        "requires": [],
+        "notes": "Use cmake and ctest as named checks"
+      },
+      {
+        "shape": 19,
+        "task_type": "new Forth word",
+        "primary": "local.forth",
+        "fallback": [
+          "terra",
+          "sonnet"
+        ],
+        "route": [
+          {
+            "lane": "local.forth"
+          },
+          {
+            "lane": "terra"
+          },
+          {
+            "lane": "sonnet"
+          }
+        ],
+        "requires": [
+          "acceptance_cases"
+        ],
+        "notes": "local.forth (q14) with caller acceptance_cases -> terra -> sonnet"
+      },
+      {
+        "shape": 20,
+        "task_type": "long report and corpus jobs",
+        "primary": "coordinator",
+        "fallback": [],
+        "route": [
+          {
+            "lane": "coordinator"
+          }
+        ],
+        "requires": [],
+        "notes": "Hours-long LocalScout background jobs are not dispatched in v1"
+      },
+      {
+        "shape": 21,
+        "task_type": "web research",
+        "primary": "coordinator",
+        "fallback": [],
+        "route": [
+          {
+            "lane": "coordinator"
+          }
+        ],
+        "requires": [],
+        "notes": "No worker lane has web access"
+      },
+      {
+        "shape": 22,
+        "task_type": "goals, architecture, conflicting requirements, final verification",
+        "primary": "coordinator",
+        "fallback": [],
+        "route": [
+          {
+            "lane": "coordinator"
+          }
+        ],
+        "requires": [],
+        "notes": "Never delegated"
+      }
+    ]
+  }
+}

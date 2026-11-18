@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "cell_bits": 32,
+  "hashes": {
+    "forth.exe": "d05d664eb7389c06b0a91a1d9e3aee37c40820074d664a229ea0cd36d34bb2c8",
+    "boot.f": "e4446a5ff3d80fa538750bc4ae18836b62bbe0f8fc2ec0c67d5c99d772c56893",
+    "strings.f": "7a3d21e9f7ed4ad025d562ebbcd9384ff669ec5b34765e213f82bc6464cf9339",
+    "scout_edit.f": "97da2bf699c25a5c76a4d23853f2e838ee20d7798584070e570b84cd0877f0e6"
+  },
+  "words": {
+    "ed-fault-reset": true,
+    "ed-size": true,
+    "ed-view": true,
+    "ed-close": true,
+    "ed-load": true,
+    "ed-find": true,
+    "ed-count": true,
+    "ed-splice": true,
+    "ed-replace-unique": true,
+    "ed-lines": true,
+    "ed-line": true,
+    "ed-eol": true,
+    "ed-replace-lines": true,
+    "ed-save": true,
+    "ed-apply-ops": true,
+    "?do": true,
+    "[char]": true,
+    "(bye)": true,
+    "#errors": true
+  },
+  "file_limit_bytes": 16777216,
+  "string_scratch": {
+    "slots": 8,
+    "bytes": 1023,
+    "builder_bytes": 4095
+  },
+  "eol_codes": {
+    "none": 0,
+    "lf": 1,
+    "crlf": 2,
+    "cr": 3,
+    "mixed": 4
+  }
+}

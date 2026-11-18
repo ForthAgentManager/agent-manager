@@ -1,0 +1,17 @@
+# Assignment: {title}
+Packet: {packet_id} | Mode: {mode}
+Workspace: {workspace}
+
+{read_only_rule}
+
+## Write Scope (permitted edits)
+{write_scope}
+
+## Read Scope (context)
+{read_scope}
+
+## Named Checks (run by dispatcher after completion)
+{checks}
+
+## Brief
+{brief}

@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_10.task_05",
+  "row": 10,
+  "shape": 10,
+  "mode": "patch",
+  "title": "Propose patch to avoid mutating caller dict in merge",
+  "brief": "Read `merge.py` and propose a unified diff patch (read-only) so `merge_defaults(base, overrides)` returns a new dict without mutating `base`.",
+  "write_scope": [],
+  "read_scope": ["merge.py"],
+  "fixture_files": {
+    "merge.py": "def merge_defaults(base, overrides):\n    base.update(overrides)\n    return base\n"
+  },
+  "grading": {
+    "type": "contains_all",
+    "tokens": ["---", "+++", "dict(base)"],
+    "forbidden": []
+  }
+}

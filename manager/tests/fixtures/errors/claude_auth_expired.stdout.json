@@ -1,0 +1,1 @@
+{"type":"result","subtype":"success","is_error":true,"terminal_reason":"api_error","api_error_status":null,"result":"Failed to authenticate: OAuth session expired and could not be refreshed","session_id":"<REDACTED_ID>","total_cost_usd":0}

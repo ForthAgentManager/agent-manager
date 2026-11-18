@@ -1,0 +1,43 @@
+name: agent-tests
+
+# Runs the two deterministic Forth agent suites with the committed forth.exe.
+# They use mock sidecars: no model, no network, no API key.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  agent:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: py launcher resolves 3.11
+        run: py -3.11 --version
+      - name: forth.exe smoke
+        working-directory: forth
+        run: |
+          $out = '2 3 + .' | .\forth.exe | Out-String
+          Write-Host $out
+          if ($out -notmatch '5\s+ok') { throw 'smoke test failed' }
+      - name: agent suite
+        working-directory: forth
+        run: |
+          $out = cmd /c ".\forth.exe agent agent_test < NUL" | Out-String
+          Write-Host $out
+          if ($out -notmatch 'ALL FORTH AGENT TESTS PASSED') { throw 'agent_test failed' }
+      - name: agent learning suite
+        working-directory: forth
+        run: |
+          $out = cmd /c ".\forth.exe agent agent_learn_test < NUL" | Out-String
+          Write-Host $out
+          if ($out -notmatch 'ALL AGENT LEARNING TESTS PASSED') { throw 'agent_learn_test failed' }

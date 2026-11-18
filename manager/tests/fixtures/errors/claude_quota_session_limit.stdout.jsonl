@@ -1,0 +1,2 @@
+{"type":"result","subtype":"success","is_error":true,"terminal_reason":"api_error","api_error_status":429,"result":"You've hit your session limit · resets 5pm (America/New_York)","session_id":"<REDACTED_ID>","total_cost_usd":2.6653316}
+{"type":"result","subtype":"success","is_error":true,"terminal_reason":"api_error","api_error_status":429,"result":"You've hit your session limit · resets 9:10am (America/New_York)","session_id":"<REDACTED_ID>","total_cost_usd":7.1683982}

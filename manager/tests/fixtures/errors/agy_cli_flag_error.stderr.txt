@@ -1,0 +1,3 @@
+flag needs an argument: -print
+Usage of agy.exe:
+  --add-dir                       Add a directory to the workspace (repeatable) (default [])

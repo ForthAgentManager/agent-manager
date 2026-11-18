@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_06.task_04",
+  "row": 6,
+  "shape": 6,
+  "mode": "analyze",
+  "title": "Identify cache key collision defect",
+  "brief": "Read `cache.py` and explain why requests for different `tenant` values collide in `get_or_compute`.",
+  "write_scope": [],
+  "read_scope": ["cache.py"],
+  "fixture_files": {
+    "cache.py": "_CACHE = {}\n\ndef get_or_compute(tenant, item_id, compute_fn):\n    key = f\"{item_id}\"\n    if key not in _CACHE:\n        _CACHE[key] = compute_fn(tenant, item_id)\n    return _CACHE[key]\n"
+  },
+  "grading": {
+    "type": "contains_all",
+    "tokens": ["key", "tenant", "item_id"],
+    "forbidden": []
+  }
+}

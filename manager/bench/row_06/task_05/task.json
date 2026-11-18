@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_06.task_05",
+  "row": 6,
+  "shape": 6,
+  "mode": "analyze",
+  "title": "Compute final stack value from VM and program",
+  "brief": "Read `vm.py` and `program.txt` and report the exact integer top-of-stack value produced at the end of execution as `ANSWER=<int>`.",
+  "write_scope": [],
+  "read_scope": ["vm.py", "program.txt"],
+  "fixture_files": {
+    "vm.py": "def run(tokens):\n    stack = []\n    for tok in tokens:\n        if tok == 'DUP':\n            stack.append(stack[-1])\n        elif tok == '+':\n            b, a = stack.pop(), stack.pop()\n            stack.append(a + b)\n        elif tok == '*':\n            b, a = stack.pop(), stack.pop()\n            stack.append(a * b)\n        else:\n            stack.append(int(tok))\n    return stack[-1]\n",
+    "program.txt": "3 4 + DUP *\n"
+  },
+  "grading": {
+    "type": "regex",
+    "pattern": "ANSWER\\s*=\\s*49\\b"
+  }
+}

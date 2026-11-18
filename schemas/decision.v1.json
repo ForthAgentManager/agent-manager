@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "decision.v1",
+  "title": "Router Decision Record (decision.v1)",
+  "type": "object",
+  "required": ["action", "chosen", "overridden", "considered", "pools", "reasons", "host"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "decision.v1" },
+    "action": {
+      "type": "string",
+      "enum": ["launch", "wait", "queue", "handback_to_coordinator", "reject"]
+    },
+    "chosen": { "type": ["string", "null"] },
+    "overridden": { "type": "boolean" },
+    "shape": { "type": ["integer", "null"], "minimum": 1, "maximum": 22 },
+    "host": { "type": "string", "minLength": 1 },
+    "wake_at": { "type": ["string", "null"] },
+    "reasons": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "considered": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["lane", "status", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "lane": { "type": "string", "minLength": 1 },
+          "status": {
+            "type": "string",
+            "enum": ["chosen", "rejected", "skipped"]
+          },
+          "reason": { "type": ["string", "null"] },
+          "gate": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "pools": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["state"],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["ok", "low", "exhausted", "unknown"]
+          },
+          "until": { "type": ["string", "null"] },
+          "source": { "type": ["string", "null"] },
+          "seen": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

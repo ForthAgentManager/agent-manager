@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_11.task_04",
+  "row": 11,
+  "shape": 11,
+  "mode": "implement",
+  "title": "Implement TokenBucket.consume in bucket.py",
+  "brief": "Edit `bucket.py` so `TokenBucket.consume(amount: int) -> bool` returns `True` and subtracts `amount` when `amount >= 0` and `tokens >= amount`, and returns `False` without modifying `tokens` otherwise (raising `ValueError` if `amount < 0`).",
+  "write_scope": ["bucket.py"],
+  "read_scope": ["bucket.py"],
+  "fixture_files": {
+    "bucket.py": "class TokenBucket:\n    def __init__(self, tokens: int) -> None:\n        self.tokens = tokens\n\n    def consume(self, amount: int) -> bool:\n        return False\n"
+  },
+  "grading": {
+    "type": "file_assert",
+    "script": "from bucket import TokenBucket\nb = TokenBucket(10)\nassert b.consume(4) is True and b.tokens == 6\nassert b.consume(7) is False and b.tokens == 6\nassert b.consume(6) is True and b.tokens == 0\ntry:\n    b.consume(-1)\n    raise AssertionError('expected ValueError')\nexcept ValueError:\n    pass\n",
+    "expected_exit": 0
+  }
+}

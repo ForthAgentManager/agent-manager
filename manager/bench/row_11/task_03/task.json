@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_11.task_03",
+  "row": 11,
+  "shape": 11,
+  "mode": "implement",
+  "title": "Implement merge_intervals in intervals.py",
+  "brief": "Edit `intervals.py` to implement `merge_intervals(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]` returning sorted, merged overlapping or touching intervals.",
+  "write_scope": ["intervals.py"],
+  "read_scope": ["intervals.py"],
+  "fixture_files": {
+    "intervals.py": "def merge_intervals(intervals):\n    return list(intervals)\n"
+  },
+  "grading": {
+    "type": "file_assert",
+    "script": "from intervals import merge_intervals\nassert merge_intervals([]) == []\nassert merge_intervals([(5, 7), (1, 3), (2, 5)]) == [(1, 7)]\nassert merge_intervals([(1, 2), (4, 6), (5, 8)]) == [(1, 2), (4, 8)]\n",
+    "expected_exit": 0
+  }
+}

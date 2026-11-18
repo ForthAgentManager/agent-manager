@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_10.task_02",
+  "row": 10,
+  "shape": 10,
+  "mode": "patch",
+  "title": "Propose patch to strip and reject blank lane IDs",
+  "brief": "Read `normalize.py` and propose a unified diff patch (without editing files on disk) so `clean_lane_id` strips whitespace and raises `ValueError` on empty strings.",
+  "write_scope": [],
+  "read_scope": ["normalize.py"],
+  "fixture_files": {
+    "normalize.py": "def clean_lane_id(raw):\n    return raw.lower()\n"
+  },
+  "grading": {
+    "type": "contains_all",
+    "tokens": ["---", "+++", ".strip()", "ValueError"],
+    "forbidden": []
+  }
+}

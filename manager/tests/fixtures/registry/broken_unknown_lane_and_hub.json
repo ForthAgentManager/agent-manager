@@ -1,0 +1,21 @@
+{
+  "schema": "dispatch.lanes.v1",
+  "pools": {
+    "chatgpt": {"kind": "window"}
+  },
+  "lanes": {
+    "terra": {
+      "pool": "chatgpt",
+      "state": "active",
+      "launcher": "hub",
+      "hub_lane": "nonexistent-hub-lane",
+      "family": "openai",
+      "modes": ["analyze"],
+      "expect_model": "gpt-6.1-terra"
+    },
+    "coordinator": {"pseudo": "handback"}
+  },
+  "routes": [
+    {"shape": 1, "name": "bad lane ref", "lanes": ["missing-lane", "coordinator"]}
+  ]
+}

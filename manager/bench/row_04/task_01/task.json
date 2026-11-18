@@ -1,0 +1,22 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_04.task_01",
+  "row": 4,
+  "shape": 4,
+  "mode": "extract",
+  "title": "Extract failed service and port from log",
+  "brief": "Read `logs/service.log` and output a single JSON object with keys `failed_service` (string), `port` (integer), and `error_code` (string) for the service that failed to bind or start.",
+  "write_scope": [],
+  "read_scope": ["logs/service.log"],
+  "fixture_files": {
+    "logs/service.log": "2026-11-14T08:00:01Z INFO service=auth port=8081 status=listening\n2026-11-14T08:00:02Z INFO service=metrics port=9090 status=listening\n2026-11-14T08:00:03Z ERROR service=billing port=8443 error_code=EADDRINUSE status=failed\n2026-11-14T08:00:04Z INFO service=gateway port=8080 status=listening\n"
+  },
+  "grading": {
+    "type": "exact_json",
+    "expected": {
+      "failed_service": "billing",
+      "port": 8443,
+      "error_code": "EADDRINUSE"
+    }
+  }
+}

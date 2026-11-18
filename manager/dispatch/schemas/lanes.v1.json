@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dispatch.lanes.v1",
+  "title": "Dispatcher Lane and Route Registry",
+  "type": "object",
+  "required": ["schema", "pools", "lanes", "routes"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "dispatch.lanes.v1"
+    },
+    "pools": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/pool"
+      }
+    },
+    "lanes": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "oneOf": [
+          { "$ref": "#/$defs/pseudo_lane" },
+          { "$ref": "#/$defs/worker_lane" }
+        ]
+      }
+    },
+    "routes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/route"
+      }
+    },
+    "provider_meta": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "roles": {
+      "$ref": "#/$defs/roles"
+    }
+  },
+  "$defs": {
+    "pool": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["window", "credits", "dollars", "hardware"]
+        },
+        "low_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "stop_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "stale_after_min": { "type": "number", "exclusiveMinimum": 0 },
+        "probe_lane": { "type": "string", "minLength": 1 },
+        "max_concurrency": { "type": "integer", "minimum": 1 },
+        "daily_budget_usd": { "type": "number", "minimum": 0 }
+      }
+    },
+    "pseudo_lane": {
+      "type": "object",
+      "required": ["pseudo"],
+      "additionalProperties": false,
+      "properties": {
+        "pseudo": {
+          "type": "string",
+          "enum": ["handback", "reject"]
+        },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "worker_lane": {
+      "type": "object",
+      "required": ["pool", "state", "launcher", "family", "modes"],
+      "additionalProperties": false,
+      "properties": {
+        "pool": { "type": "string", "minLength": 1 },
+        "state": {
+          "type": "string",
+          "enum": ["active", "experimental", "paused", "retired"]
+        },
+        "paused_reason": { "type": "string", "minLength": 1 },
+        "launcher": {
+          "type": "string",
+          "enum": ["hub", "localscout", "vibe", "ollama_chat", "openai_compat"]
+        },
+        "hub_lane": { "type": "string", "minLength": 1 },
+        "family": { "type": "string", "minLength": 1 },
+        "modes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "compress",
+              "extract",
+              "analyze",
+              "plan",
+              "review",
+              "patch",
+              "implement",
+              "forth_define"
+            ]
+          }
+        },
+        "allowed_when_experimental": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "compress",
+              "extract",
+              "analyze",
+              "plan",
+              "review",
+              "patch",
+              "implement",
+              "forth_define"
+            ]
+          }
+        },
+        "expect_model": { "type": "string", "minLength": 1 },
+        "model_locked": { "type": "boolean" },
+        "model": { "type": "string", "minLength": 1 },
+        "effort": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "xhigh"]
+        },
+        "task_class": {
+          "type": "string",
+          "enum": ["compress", "plan", "review", "generate"]
+        },
+        "self_verifying": { "type": "boolean" },
+        "hosts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "max_concurrency": { "type": "integer", "minimum": 1 },
+        "timeout_s": { "type": "number", "exclusiveMinimum": 0 },
+        "needs_clean_tree": { "type": "boolean" },
+        "per_call_usd_cap": { "type": "number", "minimum": 0 },
+        "gate": { "type": "string", "minLength": 1 },
+        "endpoint": { "type": "string", "minLength": 1 },
+        "base_url": { "type": "string", "minLength": 1 },
+        "key_provider": { "type": "string", "minLength": 1 },
+        "provider": { "type": "string", "minLength": 1 },
+        "provider_meta": { "type": "object" }
+      }
+    },
+    "route_lane_gated": {
+      "type": "object",
+      "required": ["lane", "gate"],
+      "additionalProperties": false,
+      "properties": {
+        "lane": { "type": "string", "minLength": 1 },
+        "gate": { "type": "string", "minLength": 1 }
+      }
+    },
+    "route": {
+      "type": "object",
+      "required": ["shape", "name", "lanes"],
+      "additionalProperties": false,
+      "properties": {
+        "shape": { "type": "integer", "minimum": 1, "maximum": 22 },
+        "name": { "type": "string", "minLength": 1 },
+        "lanes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              { "$ref": "#/$defs/route_lane_gated" }
+            ]
+          }
+        },
+        "requires": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "role_list": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "design": { "$ref": "#/$defs/role_list" },
+        "coordinator": { "$ref": "#/$defs/role_list" },
+        "spec": { "$ref": "#/$defs/role_list" },
+        "planner": { "$ref": "#/$defs/role_list" },
+        "reviewer": { "$ref": "#/$defs/role_list" },
+        "prompt": { "$ref": "#/$defs/role_list" },
+        "usual_subagent": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1 },
+            { "$ref": "#/$defs/role_list" }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# Read-Only Review: {title}
+Packet: {packet_id} | Mode: {mode}
+Workspace: {workspace}
+
+{read_only_rule}
+
+## Read Scope
+{read_scope}
+
+## Named Checks
+{checks}
+
+## Brief
+{brief}
+
+End your review response before the final STATUS line with a JSON object:
+{{"verdict": "ok|concerns|reject", "findings": ["..."]}}

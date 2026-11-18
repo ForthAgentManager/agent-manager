@@ -1,0 +1,32 @@
+name: manager
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  manager:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: install pytest
+        run: py -3.11 -m pip install pytest
+      - name: dispatch selftest
+        working-directory: manager
+        run: |
+          $out = py -3.11 -B -m dispatch selftest | Out-String
+          Write-Host $out
+          if ($out -notmatch ': OK') { throw 'selftest failed' }
+      - name: pytest
+        working-directory: manager
+        run: py -3.11 -B -m pytest -q -p no:cacheprovider tests test_worker_hub.py

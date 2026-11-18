@@ -1,0 +1,15 @@
+{
+  "schema": "dispatch.host.v1",
+  "name": "hostb",
+  "computer_names": [
+    "HOSTB"
+  ],
+  "state_root": ".",
+  "hub_root": ".",
+  "launchers": [
+    "hub"
+  ],
+  "localscout_root": null,
+  "vibe_root": null,
+  "peer_ledgers": []
+}

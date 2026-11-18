@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dispatch.host.v1",
+  "title": "Dispatcher Host Configuration",
+  "type": "object",
+  "required": [
+    "schema",
+    "name",
+    "state_root",
+    "hub_root",
+    "launchers",
+    "peer_ledgers"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "dispatch.host.v1" },
+    "name": { "type": "string", "minLength": 1 },
+    "computer_names": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "state_root": { "type": "string", "minLength": 1 },
+    "hub_root": { "type": "string", "minLength": 1 },
+    "launchers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["hub", "localscout", "vibe"]
+      }
+    },
+    "localscout_root": { "type": ["string", "null"] },
+    "vibe_root": { "type": ["string", "null"] },
+    "peer_ledgers": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

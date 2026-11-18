@@ -1,0 +1,24 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_06.task_03",
+  "row": 6,
+  "shape": 6,
+  "mode": "analyze",
+  "title": "Trace effective configuration across three files",
+  "brief": "Read `defaults.json`, `env.json`, and `loader.py`, then output the effective resolved config as a JSON object with keys `timeout_s`, `retries`, and `mode`.",
+  "write_scope": [],
+  "read_scope": ["defaults.json", "env.json", "loader.py"],
+  "fixture_files": {
+    "defaults.json": "{\"timeout_s\": 30, \"retries\": 2, \"mode\": \"safe\"}\n",
+    "env.json": "{\"timeout_s\": 60, \"mode\": \"fast\"}\n",
+    "loader.py": "import json\n\ndef load_cfg(defaults_path, env_path):\n    cfg = json.loads(open(defaults_path).read())\n    env = json.loads(open(env_path).read())\n    cfg.update(env)\n    if cfg['mode'] == 'fast':\n        cfg['retries'] = 0\n    return cfg\n"
+  },
+  "grading": {
+    "type": "exact_json",
+    "expected": {
+      "timeout_s": 60,
+      "retries": 0,
+      "mode": "fast"
+    }
+  }
+}

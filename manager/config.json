@@ -1,0 +1,46 @@
+{
+  "default_workspace": "REPLACE_WITH_YOUR_WORKSPACE_ROOT",
+  "default_lane": "hydrogen-high",
+  "default_timeout": 1800,
+  "executables": {
+    "agy": "agy.exe"
+  },
+  "lanes": {
+    "sonnet": {
+      "provider": "claude",
+      "model": "sonnet",
+      "effort": "high"
+    },
+    "luna": {
+      "provider": "codex",
+      "model": "gpt-6-luna",
+      "effort": "high"
+    },
+    "terra-medium": {
+      "provider": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "continue_rounds": 3
+    },
+    "terra": {
+      "provider": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "high",
+      "continue_rounds": 3
+    },
+    "terra-xhigh": {
+      "provider": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "xhigh",
+      "continue_rounds": 3
+    },
+    "hydrogen-high": {
+      "provider": "agy",
+      "model": "gemini-4-hydrogen-high"
+    },
+    "agy-sonnet": {
+      "provider": "agy",
+      "model": "claude-sonnet-5-5-high"
+    }
+  }
+}

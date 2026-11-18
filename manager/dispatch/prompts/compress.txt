@@ -1,0 +1,14 @@
+# Read-Only Compression: {title}
+Packet: {packet_id} | Mode: {mode}
+Workspace: {workspace}
+
+{read_only_rule}
+
+## Read Scope
+{read_scope}
+
+## Named Checks
+{checks}
+
+## Brief
+{brief}

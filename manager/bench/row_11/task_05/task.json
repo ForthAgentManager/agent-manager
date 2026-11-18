@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_11.task_05",
+  "row": 11,
+  "shape": 11,
+  "mode": "implement",
+  "title": "Implement toposort with cycle detection in topo.py",
+  "brief": "Edit `topo.py` to implement `toposort(graph: dict[str, list[str]]) -> list[str]` where `graph[node]` lists dependencies that must appear before `node`. Raise `ValueError` if a cycle exists.",
+  "write_scope": ["topo.py"],
+  "read_scope": ["topo.py"],
+  "fixture_files": {
+    "topo.py": "def toposort(graph: dict[str, list[str]]) -> list[str]:\n    raise NotImplementedError\n"
+  },
+  "grading": {
+    "type": "file_assert",
+    "script": "from topo import toposort\norder = toposort({'b': ['a'], 'c': ['a', 'b'], 'a': []})\nassert order == ['a', 'b', 'c'], order\ntry:\n    toposort({'a': ['b'], 'b': ['a']})\n    raise AssertionError('expected ValueError on cycle')\nexcept ValueError:\n    pass\n",
+    "expected_exit": 0
+  }
+}

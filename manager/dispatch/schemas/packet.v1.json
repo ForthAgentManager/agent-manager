@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "packet.v1",
+  "title": "Dispatcher Work Packet (packet.v1)",
+  "type": "object",
+  "required": ["id", "mode", "title", "brief_file", "workspace", "budget", "origin"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "packet.v1" },
+    "id": { "type": "string", "minLength": 1 },
+    "parent_id": { "type": ["string", "null"] },
+    "shape": { "type": ["integer", "null"], "minimum": 1, "maximum": 22 },
+    "decompose": { "type": "boolean" },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "compress",
+        "extract",
+        "analyze",
+        "plan",
+        "review",
+        "patch",
+        "implement",
+        "forth_define"
+      ]
+    },
+    "title": { "type": "string", "minLength": 1 },
+    "brief_file": { "type": "string", "minLength": 1 },
+    "workspace": { "type": "string", "minLength": 1 },
+    "write_scope": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "read_scope": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "acceptance_cases": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "string", "minLength": 1 },
+          {
+            "type": "object",
+            "required": ["name", "forth"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "forth": { "type": "string", "minLength": 1 }
+            }
+          }
+        ]
+      }
+    },
+    "forth_name": { "type": "string", "minLength": 1 },
+    "forth_effect": { "type": "string", "minLength": 1 },
+    "route_override": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      ]
+    },
+    "max_rung": { "type": ["string", "null"] },
+    "isolation": {
+      "type": "string",
+      "enum": ["none", "worktree"]
+    },
+    "auto_review": { "type": "boolean" },
+    "budget": {
+      "type": "object",
+      "required": ["usd", "minutes"],
+      "additionalProperties": false,
+      "properties": {
+        "usd": { "type": "number", "minimum": 0 },
+        "minutes": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "origin": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "minLength": 1 },
+        "session": { "type": "string" }
+      }
+    }
+  }
+}

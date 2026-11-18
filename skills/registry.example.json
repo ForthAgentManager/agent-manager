@@ -1,0 +1,185 @@
+{
+  "updated_utc": "2026-11-13T10:02:06+00:00",
+  "order": [
+    "restart-smoke-double",
+    "cli-reject-square",
+    "max-buf",
+    "count-gt",
+    "find-byte",
+    "sum-even"
+  ],
+  "skills": [
+    {
+      "name": "restart-smoke-double",
+      "contract": "( n -- 2n )",
+      "source": ": restart-smoke-double ( n -- 2n )\n    dup ;",
+      "selftest": ": agent-selftest ( -- )\n    7 restart-smoke-double 14 assert=\n    -3 restart-smoke-double -6 assert= ;\n",
+      "dependencies": [],
+      "status": "failed",
+      "version": 1,
+      "task": "Define restart-smoke-double ( n -- 2n ) to return twice its input.",
+      "model": "localscout-qwen14b",
+      "rounds": 2,
+      "created_utc": "2026-11-13T09:38:59+00:00",
+      "source_sha256": "c0e3f4efbedccd2e85ddcda1e7210d0ca2d01a1c2b083bdacf6467e17da9f312",
+      "selftest_sha256": "de8fcac2cde541eb2920b8e84207042edacdc0352611ef1949659412d59872d2",
+      "runtime_digest": "486cf80e4874b23d0b7fab6ee771098ad771dbad9244d87b96ba3625d0a0a387",
+      "prompt_sha256": "e9f7f2c9b65488a304b4d451628d0e424d109549fe38676938613e2da81fd8e7",
+      "acceptance_cases": [
+        "positive",
+        "negative"
+      ],
+      "failure_reasons": [
+        "independent case failed: positive (got 7, expected 14)"
+      ]
+    },
+    {
+      "name": "cli-reject-square",
+      "contract": "( n -- n2 )",
+      "source": ": cli-reject-square ( n -- n*n )\n    dup * ;",
+      "selftest": ": agent-selftest ( -- )\n    3 cli-reject-square 999 assert= ;\n",
+      "dependencies": [],
+      "status": "failed",
+      "version": 1,
+      "task": "Define cli-reject-square to multiply its input by itself.",
+      "model": "localscout-qwen14b",
+      "rounds": 1,
+      "created_utc": "2026-11-13T09:50:48+00:00",
+      "source_sha256": "48f03a681b8813908d438b83792067418ad244363f58de92582a0849dbd92328",
+      "selftest_sha256": "7f5594a35c0b176ddb19fa14b5c77924dc419b22e5b8f12831bdb434ec6e7a11",
+      "runtime_digest": "3abe8fd3ce9e6c2c7208c9f295ab9935fc34c85aa8a9f152379c9ac520df5cd1",
+      "prompt_sha256": "e9f7f2c9b65488a304b4d451628d0e424d109549fe38676938613e2da81fd8e7",
+      "acceptance_cases": [
+        "deliberate-failure"
+      ],
+      "failure_reasons": [
+        "independent case failed: deliberate-failure (got 9, expected 999)"
+      ]
+    },
+    {
+      "name": "max-buf",
+      "contract": "( ca u -- n )",
+      "source": ": max-buf ( ca u -- n )\n    dup 0= if\n        drop 0 exit\n    then\n    bounds ?do\n        i c@ max\n    loop ;",
+      "selftest": ": agent-selftest ( -- )\n    s\" AZF\" max-buf 90 assert=\n    s\" A\" max-buf 65 assert=\n    s\" \" max-buf 0 assert= ;\n",
+      "dependencies": [],
+      "status": "failed",
+      "version": 1,
+      "task": "Define : max-buf ( ca u -- n ) to return the largest byte, or zero for an empty buffer.",
+      "model": "localscout-qwen14b",
+      "rounds": 3,
+      "created_utc": "2026-11-13T10:00:59+00:00",
+      "source_sha256": "74161a24508dfabbbd906cca85dc6c278c7ded1ade2658defa4c0c53da0008c9",
+      "selftest_sha256": "e2993efcbbf131094d07205f1d85fef7db2cd2b2581f18fba7008d48a7d88a4c",
+      "runtime_digest": "3abe8fd3ce9e6c2c7208c9f295ab9935fc34c85aa8a9f152379c9ac520df5cd1",
+      "prompt_sha256": "e9f7f2c9b65488a304b4d451628d0e424d109549fe38676938613e2da81fd8e7",
+      "acceptance_cases": [
+        "positive",
+        "single",
+        "empty"
+      ],
+      "failure_reasons": [
+        "independent case failed: positive"
+      ]
+    },
+    {
+      "name": "count-gt",
+      "contract": "( ca u n -- count )",
+      "source": ": count-gt ( ca u n -- count )\n    0 swap bounds ?do\n        i c@ over >\n        if 1+ then\n    loop\n    drop ;",
+      "selftest": ": agent-selftest ( -- )\n    s\" ABCD\" 65 count-gt 3 assert=\n    s\" ABCD\" 68 count-gt 0 assert=\n    s\" \" 0 count-gt 0 assert= ;\n",
+      "dependencies": [],
+      "status": "failed",
+      "version": 1,
+      "task": "Define : count-gt ( ca u n -- count ) to count bytes strictly greater than n.",
+      "model": "localscout-qwen14b",
+      "rounds": 2,
+      "created_utc": "2026-11-13T10:01:11+00:00",
+      "source_sha256": "1d6046d28fb3705b5652b36fc8a01056c9f98c46bb261537986d63e0f2cd0579",
+      "selftest_sha256": "1a90a6e05273b6e72f19ba091686704c5c462ffddf22f70259aa0766e224d449",
+      "runtime_digest": "3abe8fd3ce9e6c2c7208c9f295ab9935fc34c85aa8a9f152379c9ac520df5cd1",
+      "prompt_sha256": "e9f7f2c9b65488a304b4d451628d0e424d109549fe38676938613e2da81fd8e7",
+      "acceptance_cases": [
+        "many",
+        "none",
+        "empty"
+      ],
+      "failure_reasons": [
+        "independent case failed: many"
+      ]
+    },
+    {
+      "name": "find-byte",
+      "contract": "( ca u c -- index )",
+      "source": ": find-byte ( ca u c -- index )\n    2dup bounds ?do\n        i c@ over =\n        if\n            drop drop i leave\n        then\n    loop\n    2drop -1 ;",
+      "selftest": ": agent-selftest ( -- )\n    s\" ABCB\" 66 find-byte 1 assert=\n    s\" ABCB\" 67 find-byte 2 assert=\n    s\" ABCB\" 99 find-byte -1 assert= ;\n",
+      "dependencies": [],
+      "status": "failed",
+      "version": 1,
+      "task": "Define : find-byte ( ca u c -- index ) to return the first matching byte index, or -1 if absent.",
+      "model": "localscout-qwen14b",
+      "rounds": 3,
+      "created_utc": "2026-11-13T10:01:24+00:00",
+      "source_sha256": "786acc77284f05e4535b88b3617ae1b96ed5cdcd281280473a1abae1ffe84896",
+      "selftest_sha256": "f51c27d54f21bea6d8de21084c7a21546ae397ae4fe23d515e8337e29ee9ecee",
+      "runtime_digest": "3abe8fd3ce9e6c2c7208c9f295ab9935fc34c85aa8a9f152379c9ac520df5cd1",
+      "prompt_sha256": "e9f7f2c9b65488a304b4d451628d0e424d109549fe38676938613e2da81fd8e7",
+      "acceptance_cases": [
+        "first",
+        "second",
+        "missing"
+      ],
+      "failure_reasons": [
+        "independent case failed: first"
+      ]
+    },
+    {
+      "name": "sum-even",
+      "contract": "( ca u -- n )",
+      "source": ": sum-even ( ca u -- n )\n    0 swap bounds ?do\n        i c@ dup 2 and if\n            + swap\n        then\n    loop\n    drop ;",
+      "selftest": ": agent-selftest ( -- )\n    s\" BCDE\" sum-even 134 assert=\n    s\" AC\" sum-even 0 assert=\n    s\" \" sum-even 0 assert= ;\n",
+      "dependencies": [],
+      "status": "failed",
+      "version": 1,
+      "task": "Define : sum-even ( ca u -- n ) to sum even-valued bytes, or zero for an empty buffer.",
+      "model": "localscout-qwen14b",
+      "rounds": 6,
+      "created_utc": "2026-11-13T10:01:44+00:00",
+      "source_sha256": "046d936965fea1a4791890ace10f773ca871304343d9fce8ee6e655a53c68b79",
+      "selftest_sha256": "6c80bb07162e56e8f3d0d78e818d8601378aba4084498b14770b2e147d318d9d",
+      "runtime_digest": "3abe8fd3ce9e6c2c7208c9f295ab9935fc34c85aa8a9f152379c9ac520df5cd1",
+      "prompt_sha256": "e9f7f2c9b65488a304b4d451628d0e424d109549fe38676938613e2da81fd8e7",
+      "acceptance_cases": [
+        "mixed",
+        "odd",
+        "empty"
+      ],
+      "failure_reasons": [
+        "independent case failed: mixed"
+      ]
+    },
+    {
+      "name": "all-lt",
+      "contract": "( ca u n -- flag )",
+      "source": ": all-lt ( ca u n -- flag )\n    0= if true exit then\n    bounds ?do\n        i c@ over <\n        if false unloop exit then\n    loop\n    true\n;",
+      "selftest": ": agent-selftest ( -- )\n    s\" ABC\" 68 all-lt assert-true\n    s\" ABC\" 66 all-lt assert-false\n    s\" \" 0 all-lt assert-true ;\n",
+      "dependencies": [],
+      "status": "failed",
+      "version": 1,
+      "task": "Define : all-lt ( ca u n -- flag ) to return true if every byte is strictly less than n, including an empty buffer.",
+      "model": "localscout-qwen14b",
+      "rounds": 6,
+      "created_utc": "2026-11-13T10:02:06+00:00",
+      "source_sha256": "f52d9aad9655bfdb21761eadd7958b3ca7f51967bbb8c106e7f523db202084a1",
+      "selftest_sha256": "5cd8ee6bfcb2dd34bf37dde87011f8893d17214a4857c4eec93a8f222fc696d8",
+      "runtime_digest": "3abe8fd3ce9e6c2c7208c9f295ab9935fc34c85aa8a9f152379c9ac520df5cd1",
+      "prompt_sha256": "e9f7f2c9b65488a304b4d451628d0e424d109549fe38676938613e2da81fd8e7",
+      "acceptance_cases": [
+        "true",
+        "false",
+        "empty"
+      ],
+      "failure_reasons": [
+        "independent case failed: true"
+      ]
+    }
+  ]
+}

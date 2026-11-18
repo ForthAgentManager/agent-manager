@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ledger.v1",
+  "title": "Dispatcher Event Ledger Entry (ledger.v1)",
+  "type": "object",
+  "required": ["time", "host", "attempt_id", "packet_id", "event"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "ledger.v1" },
+    "time": { "type": "string", "minLength": 1 },
+    "host": { "type": "string", "minLength": 1 },
+    "packet_id": { "type": "string", "minLength": 1 },
+    "attempt_id": { "type": "string", "minLength": 1 },
+    "event": {
+      "type": "string",
+      "enum": [
+        "routed",
+        "launched",
+        "finished",
+        "checked",
+        "reviewed",
+        "noted",
+        "queued",
+        "handed_back",
+        "crashed"
+      ]
+    },
+    "parent_id": { "type": ["string", "null"] },
+    "shape": { "type": ["integer", "null"], "minimum": 1, "maximum": 22 },
+    "mode": {
+      "type": ["string", "null"],
+      "enum": [
+        "compress",
+        "extract",
+        "analyze",
+        "plan",
+        "review",
+        "patch",
+        "implement",
+        "forth_define",
+        "classify",
+        "decompose",
+        null
+      ]
+    },
+    "lane": { "type": ["string", "null"] },
+    "model": { "type": ["string", "null"] },
+    "resolved_models": {
+      "type": ["array", "null"],
+      "items": { "type": "string" }
+    },
+    "pool": { "type": ["string", "null"] },
+    "kind": {
+      "type": ["string", "null"],
+      "enum": ["work", "probe", "planner", "review", "bench", null]
+    },
+    "workspace": { "type": ["string", "null"] },
+    "write_scope": {
+      "type": ["array", "null"],
+      "items": { "type": "string" }
+    },
+    "changed_files": {
+      "type": ["array", "null"],
+      "items": { "type": "string" }
+    },
+    "hub_job": { "type": ["string", "null"] },
+    "decision": {
+      "type": ["object", "null"],
+      "properties": {
+        "chosen": { "type": ["string", "null"] },
+        "considered": { "type": "array" },
+        "overridden": { "type": "boolean" }
+      }
+    },
+    "status": { "type": ["string", "null"] },
+    "error_code": { "type": ["string", "null"] },
+    "seconds": { "type": ["number", "null"], "minimum": 0 },
+    "tokens_in": { "type": ["integer", "null"], "minimum": 0 },
+    "tokens_out": { "type": ["integer", "null"], "minimum": 0 },
+    "usd": { "type": ["number", "null"], "minimum": 0 },
+    "pool_state_after": { "type": ["string", "null"] },
+    "checks": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "required": ["name", "exit", "seconds"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "exit": { "type": "integer" },
+          "seconds": { "type": "number", "minimum": 0 },
+          "tail": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "check_script_changed": { "type": ["boolean", "null"] },
+    "scope_check": { "type": ["string", "null"] },
+    "review_verdict": {
+      "type": ["object", "null"],
+      "required": ["verdict", "findings"],
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["ok", "concerns", "reject"]
+        },
+        "findings": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "outcome": {
+      "type": ["string", "null"],
+      "enum": [
+        "unverified",
+        "pass",
+        "reasoning_failure",
+        "scope_failure",
+        "handback",
+        "infrastructure_failure",
+        "quota",
+        null
+      ]
+    },
+    "outcome_by": { "type": ["string", "null"] },
+    "outcome_note": { "type": ["string", "null"] },
+    "imported": { "type": "boolean" },
+    "source": { "type": ["string", "null"] },
+    "source_id": { "type": ["string", "null"] }
+  }
+}

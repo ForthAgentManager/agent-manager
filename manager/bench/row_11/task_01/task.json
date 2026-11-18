@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_11.task_01",
+  "row": 11,
+  "shape": 11,
+  "mode": "implement",
+  "title": "Implement parse_duration in duration.py",
+  "brief": "Edit `duration.py` to implement `parse_duration(text: str) -> int` supporting compound `d`, `h`, `m`, `s` units (e.g. `'1h30m'` -> `5400`, `'2d'` -> `172800`, `'45s'` -> `45`) and raising `ValueError` on empty or invalid strings.",
+  "write_scope": ["duration.py"],
+  "read_scope": ["duration.py"],
+  "fixture_files": {
+    "duration.py": "def parse_duration(text: str) -> int:\n    raise NotImplementedError\n"
+  },
+  "grading": {
+    "type": "file_assert",
+    "script": "from duration import parse_duration\nassert parse_duration('45s') == 45\nassert parse_duration('1h30m') == 5400\nassert parse_duration('1d2h3m4s') == 93784\ntry:\n    parse_duration('')\n    raise AssertionError('expected ValueError')\nexcept ValueError:\n    pass\n",
+    "expected_exit": 0
+  }
+}

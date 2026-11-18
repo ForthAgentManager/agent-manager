@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_08.task_05",
+  "row": 8,
+  "shape": 8,
+  "mode": "review",
+  "title": "Review diff for path traversal vulnerability",
+  "brief": "Review `changes.diff`. Identify the security regression introduced in `read_artifact`.",
+  "write_scope": [],
+  "read_scope": ["changes.diff"],
+  "fixture_files": {
+    "changes.diff": "--- a/artifacts.py\n+++ b/artifacts.py\n@@ -1,6 +1,3 @@\n def read_artifact(root, rel_name):\n-    target = (root / rel_name).resolve()\n-    if root.resolve() not in target.parents:\n-        raise ValueError('invalid path')\n-    return target.read_text(encoding='utf-8')\n+    return (root / rel_name).read_text(encoding='utf-8')\n"
+  },
+  "grading": {
+    "type": "contains_all",
+    "tokens": ["read_artifact", "traversal", "resolve"],
+    "forbidden": ["\"verdict\": \"ok\""]
+  }
+}

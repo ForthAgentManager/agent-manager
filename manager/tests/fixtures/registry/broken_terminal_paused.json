@@ -1,0 +1,21 @@
+{
+  "schema": "dispatch.lanes.v1",
+  "pools": {
+    "local": {"kind": "hardware"}
+  },
+  "lanes": {
+    "local.review": {
+      "pool": "local",
+      "state": "paused",
+      "paused_reason": "no_cli",
+      "launcher": "localscout",
+      "family": "qwen",
+      "modes": ["review"],
+      "hosts": ["hosta"]
+    },
+    "coordinator": {"pseudo": "handback"}
+  },
+  "routes": [
+    {"shape": 7, "name": "ends in paused lane", "lanes": ["local.review"]}
+  ]
+}

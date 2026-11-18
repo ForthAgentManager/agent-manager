@@ -1,0 +1,13 @@
+Your previous JSON response for `{target_schema}` failed validation.
+Do NOT modify any files or run any tools. Respond with ONLY the corrected valid JSON object and no surrounding commentary.
+
+## Declared Named Checks
+{known_checks}
+
+## Validation Errors
+{errors}
+
+## Previous Output
+{previous_output}
+
+Fix EVERY listed error (including schema structure, DAG dependencies, unknown check names, and any overlapping concurrent `write_scope` paths) and output ONLY the corrected valid JSON object.

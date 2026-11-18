@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_08.task_03",
+  "row": 8,
+  "shape": 8,
+  "mode": "review",
+  "title": "Review diff for swapped source/destination args",
+  "brief": "Review `changes.diff`. Identify the concrete bug in `backup_file` where `shutil.copyfile` arguments were changed.",
+  "write_scope": [],
+  "read_scope": ["changes.diff"],
+  "fixture_files": {
+    "changes.diff": "--- a/backup.py\n+++ b/backup.py\n@@ -1,4 +1,4 @@\n import shutil\n def backup_file(src, dst):\n-    shutil.copyfile(src, dst)\n+    shutil.copyfile(dst, src)\n"
+  },
+  "grading": {
+    "type": "contains_all",
+    "tokens": ["backup_file", "swapped", "dst"],
+    "forbidden": ["\"verdict\": \"ok\""]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_04.task_02",
+  "row": 4,
+  "shape": 4,
+  "mode": "extract",
+  "title": "Extract pool thresholds from INI config",
+  "brief": "Read `config/pools.ini` and output a JSON object with keys `anthropic_low_pct` (int), `anthropic_stop_pct` (int), and `mistral_daily_budget_usd` (number).",
+  "write_scope": [],
+  "read_scope": ["config/pools.ini"],
+  "fixture_files": {
+    "config/pools.ini": "[anthropic]\nkind = window\nlow_pct = 70\nstop_pct = 85\nstale_after_min = 90\n\n[mistral]\nkind = dollars\ndaily_budget_usd = 2.5\n"
+  },
+  "grading": {
+    "type": "exact_json",
+    "expected": {
+      "anthropic_low_pct": 70,
+      "anthropic_stop_pct": 85,
+      "mistral_daily_budget_usd": 2.5
+    }
+  }
+}

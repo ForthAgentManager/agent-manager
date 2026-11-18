@@ -1,0 +1,11 @@
+{
+  "schema": "packet.v1",
+  "id": "demo-1",
+  "mode": "analyze",
+  "shape": 6,
+  "title": "Example packet",
+  "brief_file": "brief.md",
+  "workspace": ".",
+  "budget": { "usd": 0, "minutes": 10 },
+  "origin": { "kind": "docs" }
+}

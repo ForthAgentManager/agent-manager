@@ -1,0 +1,17 @@
+{
+  "schema": "dispatch.host.v1",
+  "name": "hosta",
+  "computer_names": [
+    "HOSTA"
+  ],
+  "state_root": ".",
+  "hub_root": ".",
+  "launchers": [
+    "hub",
+    "localscout",
+    "vibe"
+  ],
+  "localscout_root": null,
+  "vibe_root": null,
+  "peer_ledgers": []
+}

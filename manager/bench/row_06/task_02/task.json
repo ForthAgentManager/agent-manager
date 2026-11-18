@@ -1,0 +1,20 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_06.task_02",
+  "row": 6,
+  "shape": 6,
+  "mode": "analyze",
+  "title": "Analyze lock release invariant violation",
+  "brief": "Read `src/state.py` and `src/worker.py`. Identify which error path violates the slot-release invariant and leaves a slot leaked.",
+  "write_scope": [],
+  "read_scope": ["src/state.py", "src/worker.py"],
+  "fixture_files": {
+    "src/state.py": "SLOTS = set()\n\ndef acquire(job_id):\n    if len(SLOTS) >= 1:\n        raise RuntimeError('busy')\n    SLOTS.add(job_id)\n\ndef release(job_id):\n    SLOTS.discard(job_id)\n",
+    "src/worker.py": "from src.state import acquire, release\n\ndef run_job(job_id, fn):\n    acquire(job_id)\n    result = fn(job_id)\n    release(job_id)\n    return result\n"
+  },
+  "grading": {
+    "type": "contains_all",
+    "tokens": ["run_job", "finally", "release"],
+    "forbidden": []
+  }
+}

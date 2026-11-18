@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_11.task_02",
+  "row": 11,
+  "shape": 11,
+  "mode": "implement",
+  "title": "Implement slugify in slug.py",
+  "brief": "Edit `slug.py` to implement `slugify(text: str) -> str` which lowercases `text`, replaces runs of non-alphanumeric characters with a single `'-'`, and strips leading/trailing `'-'`.",
+  "write_scope": ["slug.py"],
+  "read_scope": ["slug.py"],
+  "fixture_files": {
+    "slug.py": "def slugify(text: str) -> str:\n    raise NotImplementedError\n"
+  },
+  "grading": {
+    "type": "file_assert",
+    "script": "from slug import slugify\nassert slugify('Hello, World!') == 'hello-world'\nassert slugify('  Phase C5 -- Bench & Chart  ') == 'phase-c5-bench-chart'\nassert slugify('---') == ''\n",
+    "expected_exit": 0
+  }
+}

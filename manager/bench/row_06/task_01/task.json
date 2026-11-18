@@ -1,0 +1,20 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_06.task_01",
+  "row": 6,
+  "shape": 6,
+  "mode": "analyze",
+  "title": "Analyze pagination off-by-one bug",
+  "brief": "Read `src/pager.py` and `tests/test_pager.py`. Identify the exact function, variable/expression causing the off-by-one pagination slice bug, and explain the fix without editing files.",
+  "write_scope": [],
+  "read_scope": ["src/pager.py", "tests/test_pager.py"],
+  "fixture_files": {
+    "src/pager.py": "def paginate(items, page, page_size):\n    if page < 1 or page_size < 1:\n        raise ValueError('invalid paging')\n    start = page * page_size\n    end = start + page_size\n    return items[start:end]\n",
+    "tests/test_pager.py": "from src.pager import paginate\n\ndef test_first_page():\n    assert paginate(['a', 'b', 'c', 'd'], page=1, page_size=2) == ['a', 'b']\n"
+  },
+  "grading": {
+    "type": "contains_all",
+    "tokens": ["paginate", "page - 1", "start"],
+    "forbidden": []
+  }
+}

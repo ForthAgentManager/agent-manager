@@ -1,0 +1,131 @@
+{
+  "schema": "dispatch.error_fixtures.v1",
+  "created_at": "2026-11-14",
+  "notes": "Sanitized real error/quota strings captured from .worker-hub, .terra-worker, .agy-worker, and .vibe-worker logs. IDs (error_id, conversation_id, session_id, thread_id) redacted; no credentials or prompt payloads included.",
+  "fixtures": [
+    {
+      "file": "agy_quota_4h44m30s.stderr.txt",
+      "provider": "agy",
+      "source": ".\\.worker-hub\\jobs\\20261025T175623-7f3d18a2\\stderr.txt",
+      "expected_classification": "quota",
+      "reset_hint": "4h44m30s",
+      "http_status": 429
+    },
+    {
+      "file": "agy_quota_109h51m53s.stderr.txt",
+      "provider": "agy",
+      "source": ".\\.worker-hub\\jobs\\20261109T095629-b2cef41d\\stderr.txt",
+      "expected_classification": "quota",
+      "reset_hint": "109h51m53s",
+      "http_status": 429
+    },
+    {
+      "file": "agy_quota_10h32m18s.stdout.json",
+      "provider": "agy",
+      "source": ".\\.worker-hub\\jobs\\20261113T131805-b0440dea\\stdout.jsonl",
+      "expected_classification": "quota",
+      "reset_hint": "10h32m18s"
+    },
+    {
+      "file": "agy_quota_retry_glog.log",
+      "provider": "agy",
+      "source": ".\\.agy-worker\\jobs\\20261006-074919-27fd77\\agy-cli.log",
+      "expected_classification": "quota",
+      "reset_hint": "3h16m5s",
+      "http_status": 429
+    },
+    {
+      "file": "agy_network_dns.stderr.txt",
+      "provider": "agy",
+      "source": ".\\.worker-hub\\jobs\\20261025T164226-21c112b9\\stderr.txt",
+      "expected_classification": "infrastructure_failure"
+    },
+    {
+      "file": "agy_cli_flag_error.stderr.txt",
+      "provider": "agy",
+      "source": ".\\.worker-hub\\jobs\\20261025T151538-2a031603\\stderr.txt",
+      "expected_classification": "infrastructure_failure"
+    },
+    {
+      "file": "agy_invalid_model.stderr.txt",
+      "provider": "agy",
+      "source": ".\\.agy-worker\\jobs\\20261005-083151-1724c9\\stderr.log; 20261013-142931-4b1519\\stderr.log",
+      "expected_classification": "infrastructure_failure"
+    },
+    {
+      "file": "agy_unknown_tool.stderr.txt",
+      "provider": "agy",
+      "source": ".\\.agy-worker\\jobs\\20261006-161046-84c1c0\\stderr.log",
+      "expected_classification": "infrastructure_failure"
+    },
+    {
+      "file": "agy_permission_denied.stderr.txt",
+      "provider": "agy",
+      "source": ".\\.agy-worker\\jobs\\20260930-055033-67793f\\stderr.log; 20261006-161138-0a80a0\\stderr.log",
+      "expected_classification": "infrastructure_failure"
+    },
+    {
+      "file": "agy_print_timeout.stderr.txt",
+      "provider": "agy",
+      "source": ".\\.agy-worker\\jobs\\20261005-194815-e3e7b3\\stderr.log; 20261005-193954-ae5990\\stderr.log; 20261013-180329-86aa1f\\stderr.log",
+      "expected_classification": "timeout"
+    },
+    {
+      "file": "agyw_ledger_errors.jsonl",
+      "provider": "agyw",
+      "source": ".\\.agy-worker\\ledger.jsonl",
+      "expected_classification": "mixed_legacy_ledger"
+    },
+    {
+      "file": "codex_quota_usage_limit.stdout.jsonl",
+      "provider": "codex",
+      "source": ".\\.worker-hub\\jobs\\20261025T174853-e4ad0277\\stdout.jsonl; 20261109T105450-22d04173\\stdout.jsonl",
+      "expected_classification": "quota",
+      "reset_hint": "4:10 PM / 9:46 AM (wall-clock)"
+    },
+    {
+      "file": "codex_reconnect_and_rmcp.jsonl",
+      "provider": "codex",
+      "source": ".\\.worker-hub\\jobs\\20261108T221835-e6ca0298\\stdout.jsonl",
+      "expected_classification": "non_fatal_stream_event"
+    },
+    {
+      "file": "codex_stderr_infrastructure.txt",
+      "provider": "codex",
+      "source": ".\\.worker-hub\\jobs\\*\\stderr.txt and job.json",
+      "expected_classification": "infrastructure_or_non_quota_noise"
+    },
+    {
+      "file": "terra_audit_errors.jsonl",
+      "provider": "terra-mcp-worker",
+      "source": ".\\.terra-worker\\audit.jsonl",
+      "expected_classification": "mixed_legacy_audit"
+    },
+    {
+      "file": "claude_quota_session_limit.stdout.jsonl",
+      "provider": "claude",
+      "source": ".\\.worker-hub\\jobs\\20261108T203636-eb4634e2\\stdout.jsonl; 20261109T125240-c69721e2\\stdout.jsonl",
+      "expected_classification": "quota",
+      "reset_hint": "5pm (America/New_York) / 9:10am (America/New_York)",
+      "http_status": 429
+    },
+    {
+      "file": "claude_auth_expired.stdout.json",
+      "provider": "claude",
+      "source": ".\\.worker-hub\\jobs\\20261025T175551-2bb7f9c4\\stdout.jsonl",
+      "expected_classification": "infrastructure_failure"
+    },
+    {
+      "file": "vibe_errors.jsonl",
+      "provider": "vibe",
+      "source": ".\\.vibe-worker\\jobs\\*\\result.json",
+      "expected_classification": "limit_reached_or_timeout"
+    },
+    {
+      "file": "vibe_charmap.stderr.txt",
+      "provider": "vibe",
+      "source": ".\\.vibe-worker\\jobs\\*\\stderr.txt and forth64-dchkroom-20261012\\stderr.log",
+      "expected_classification": "limit_or_infrastructure_failure"
+    }
+  ]
+}

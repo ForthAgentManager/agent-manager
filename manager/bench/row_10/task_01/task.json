@@ -1,0 +1,19 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_10.task_01",
+  "row": 10,
+  "shape": 10,
+  "mode": "patch",
+  "title": "Propose patch to cap exponential backoff delay",
+  "brief": "Read `retry.py` and propose a unified diff patch (without modifying files on disk) so `next_delay` caps the returned value at `max_delay`.",
+  "write_scope": [],
+  "read_scope": ["retry.py"],
+  "fixture_files": {
+    "retry.py": "def next_delay(attempt, base=1.0, max_delay=30.0):\n    return base * (2 ** attempt)\n"
+  },
+  "grading": {
+    "type": "contains_all",
+    "tokens": ["---", "+++", "min(", "max_delay"],
+    "forbidden": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "bench.task.v1",
+  "id": "row_04.task_04",
+  "row": 4,
+  "shape": 4,
+  "mode": "extract",
+  "title": "Extract error summary from JSONL audit",
+  "brief": "Read `logs/audit.jsonl` and output a JSON object with keys `total_events` (int), `error_events` (int), and `last_failed_lane` (string).",
+  "write_scope": [],
+  "read_scope": ["logs/audit.jsonl"],
+  "fixture_files": {
+    "logs/audit.jsonl": "{\"seq\":1,\"lane\":\"luna\",\"status\":\"ok\"}\n{\"seq\":2,\"lane\":\"terra\",\"status\":\"error\",\"code\":\"timeout\"}\n{\"seq\":3,\"lane\":\"sonnet\",\"status\":\"ok\"}\n{\"seq\":4,\"lane\":\"hydrogen-high\",\"status\":\"error\",\"code\":\"quota\"}\n{\"seq\":5,\"lane\":\"luna\",\"status\":\"ok\"}\n"
+  },
+  "grading": {
+    "type": "exact_json",
+    "expected": {
+      "total_events": 5,
+      "error_events": 2,
+      "last_failed_lane": "hydrogen-high"
+    }
+  }
+}
