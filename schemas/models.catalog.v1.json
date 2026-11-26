@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "models.catalog.v1",
+  "title": "Forth Agent Local Model Catalog",
+  "type": "object",
+  "required": ["schema", "version", "default_ollama_url", "models"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "models.catalog.v1"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "default_ollama_url": {
+      "type": "string",
+      "minLength": 1
+    },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/model_entry"
+      }
+    }
+  },
+  "$defs": {
+    "model_entry": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "ollama_tag",
+        "size_gb",
+        "min_vram_gb",
+        "min_ram_gb",
+        "license",
+        "role",
+        "notes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ollama_tag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size_gb": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "min_vram_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "min_ram_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -9,6 +9,17 @@ Windows 10/11 x64 only. Nothing here bundles a model or a third-party tool; see 
 
 ## Quick start
 
+Guided local LLM setup (checks hardware, recommends a model from `templates/models.catalog.json`, and configures Ollama):
+
+```powershell
+pwsh -File scripts\setup-fam.ps1 -DryRun      # inspect plan without downloading or installing
+pwsh -File scripts\setup-fam.ps1              # interactive setup (or powershell -ExecutionPolicy Bypass -File scripts\setup-fam.ps1)
+```
+
+Forth64 + Ollama needs **no Python** (and `setup-fam.ps1` runs on stock Windows PowerShell 5.1 or PowerShell 7 with zero Python). Only Manager (`manager/`) and its pytest suite need Python 3.11+ — pass `-InstallPython` to `setup-fam.ps1` if you want it installed via `winget`.
+
+Manual smoke checks:
+
 ```powershell
 git clone https://github.com/ForthAgentManager/agent-manager.git
 cd agent-manager\forth

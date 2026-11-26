@@ -1,0 +1,40 @@
+{
+  "schema": "models.catalog.v1",
+  "version": 1,
+  "default_ollama_url": "http://localhost:11434",
+  "models": [
+    {
+      "id": "qwen7b",
+      "name": "Qwen2.5-Coder 7B",
+      "ollama_tag": "qwen2.5-coder:7b",
+      "size_gb": 5.4,
+      "min_vram_gb": 6,
+      "min_ram_gb": 12,
+      "license": "Apache-2.0",
+      "role": "Fast lightweight fallback for CPU or smaller GPUs",
+      "notes": "Recommended when VRAM is below 11 GB or when running on CPU with at least 12 GB RAM."
+    },
+    {
+      "id": "qwen14b",
+      "name": "Qwen2.5-Coder 14B",
+      "ollama_tag": "qwen2.5-coder:14b",
+      "size_gb": 9.0,
+      "min_vram_gb": 11,
+      "min_ram_gb": 16,
+      "license": "Apache-2.0",
+      "role": "Recommended Forth64 code generator",
+      "notes": "Recommended default when at least 11 GB VRAM and 16 GB RAM are available."
+    },
+    {
+      "id": "qwen30b-moe",
+      "name": "Qwen3-Coder 30B-A3B MoE (Q4_K_M)",
+      "ollama_tag": "qwen3-coder:30b-a3b-q4_K_M",
+      "size_gb": 18.5,
+      "min_vram_gb": 8,
+      "min_ram_gb": 24,
+      "license": "Apache-2.0",
+      "role": "Hybrid GPU+RAM MoE for planning, explanation, and review",
+      "notes": "Mixture-of-Experts model; offloads active experts to GPU and requires at least 24 GB RAM."
+    }
+  ]
+}

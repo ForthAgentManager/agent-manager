@@ -7,12 +7,24 @@ Every step has one command and an **Expected** line you can check. PowerShell 7 
 | Need | Version | Where from | Needed for |
 |---|---|---|---|
 | Windows 10/11 x64 | any current | | everything |
-| Python | 3.11 or newer (`py -3.11`) | python.org | Manager, tests |
+| Python | 3.11 or newer (`py -3.11`) | python.org | Manager, tests only (not needed for Forth64 + Ollama or `setup-fam.ps1`) |
 | Git | any | git-scm.com | clone path only |
 | pytest | any (`py -3.11 -m pip install pytest`) | PyPI | the Manager test suite only |
 | A local model runtime | see [docs/local-models.md](docs/local-models.md) | Ollama (ollama.com) or llama.cpp (github.com/ggml-org/llama.cpp) | real agent jobs only; not needed for the smoke tests |
 
 The mock tests need no model, no network and no compiler.
+
+## Guided setup (optional)
+
+Use `scripts\setup-fam.ps1` to probe GPU VRAM / RAM / disk space, pick a model from `templates\models.catalog.json`, optionally install prerequisites via `winget`, and write `forth-agent.local.json`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-fam.ps1 -DryRun
+pwsh -File scripts\setup-fam.ps1
+```
+
+- **Forth64 + Ollama needs no Python** (`setup-fam.ps1` runs on stock Windows PowerShell 5.1 or PowerShell 7).
+- **Manager (`manager/`) needs Python 3.11+** — add `-InstallPython` (and `-InstallOllama`) if you want `setup-fam.ps1` to install them with `winget` after confirmation.
 
 ## 1. Get the files
 

@@ -2,6 +2,17 @@
 
 No model ships here. The agent was developed against Qwen coder models; larger ones do much better on the held-out tasks, so use the biggest your hardware allows.
 
+## Guided setup (recommended for Ollama)
+
+Run the PowerShell setup script (works on stock Windows PowerShell 5.1 and PowerShell 7 with **zero Python** required for Forth64 + Ollama; Manager `manager/` separately requires Python 3.11+, which `-InstallPython` can install via `winget`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-fam.ps1 -DryRun
+pwsh -File scripts\setup-fam.ps1 -InstallOllama
+```
+
+The catalog in `templates/models.catalog.json` lists the vetted tiers (`qwen2.5-coder:7b`, `qwen2.5-coder:14b`, and `qwen3-coder:30b-a3b-q4_K_M`), checks free disk space before pulling, and prints the `LLAMA_SERVER_URL` / `LLAMA_SERVER_MODEL` lines for `forth\forth.exe agent`.
+
 **Option 1, Ollama (server mode).** Install Ollama from its maker, pull a coder model (`ollama pull <tag>`), then:
 
 ```powershell
