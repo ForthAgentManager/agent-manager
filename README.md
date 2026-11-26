@@ -10,7 +10,7 @@ Windows 10/11 x64 only. Nothing here bundles a model or a third-party tool; see 
 ## Quick start
 
 ```powershell
-git clone <this repository> agent-manager
+git clone https://github.com/ForthAgentManager/agent-manager.git
 cd agent-manager\forth
 '2 3 + .' | .\forth.exe          # prints: 5  ok
 .\forth.exe agent agent_test < NUL    # last line: ALL FORTH AGENT TESTS PASSED

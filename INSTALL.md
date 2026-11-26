@@ -27,7 +27,7 @@ Expected: the hash equals the one published with the release.
 Path B, clone:
 
 ```powershell
-git clone <this repository> agent-manager
+git clone https://github.com/ForthAgentManager/agent-manager.git
 ```
 
 Expected: an `agent-manager` folder containing `forth\forth.exe`.
