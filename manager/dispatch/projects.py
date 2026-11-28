@@ -196,7 +196,32 @@ def is_project_registered(state_dir: Path, workspace: str | Path) -> tuple[bool,
     if not ws_key:
         return enforced, False
     registered = any(_norm_path_key(p["path"]) == ws_key for p in reg.get("projects", ()))
+    if not registered:
+        registered = _is_registered_run_worktree(state_dir, workspace, reg)
     return enforced, registered
+
+
+def _is_registered_run_worktree(state_dir: Path, workspace: str | Path, reg: Mapping[str, Any]) -> bool:
+    """A git worktree under <state_dir>/worktrees counts as its registered project's workspace."""
+    try:
+        ws = Path(workspace).resolve()
+        ws.relative_to((Path(state_dir) / "worktrees").resolve())
+    except (OSError, ValueError):
+        return False
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(ws), "rev-parse", "--git-common-dir"],
+            capture_output=True, text=True, timeout=10, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    if out.returncode != 0 or not out.stdout.strip():
+        return False
+    common = Path(out.stdout.strip())
+    if not common.is_absolute():
+        common = ws / common
+    common_key = _norm_path_key(common)
+    return any(_norm_path_key(Path(str(p["path"])) / ".git") == common_key for p in reg.get("projects", ()))
 
 
 def _resolve_project_checks_path(

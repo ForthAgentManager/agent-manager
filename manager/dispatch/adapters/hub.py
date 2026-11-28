@@ -84,6 +84,8 @@ def run_hub_adapter(
     hub_config: Mapping[str, Any] | None = None,
     hub_jobs_dir: Path | None = None,
     command_override: Sequence[str] | CommandOverrideFn | None = None,
+    resume_job: str | None = None,
+    resume_message: str | None = None,
     now: dt.datetime | None = None,
 ) -> AdapterResult:
     """Create and execute a worker_hub job, returning normalized AdapterResult."""
@@ -100,6 +102,8 @@ def run_hub_adapter(
         rounds=0 if command_override is not None else None,
         dispatch_id=attempt_id,
         dispatch_packet=str(packet["id"]),
+        resume_job=resume_job,
+        resume_message=resume_message,
     )
 
     jobs_root = hub_jobs_dir if hub_jobs_dir is not None else worker_hub.JOBS_ROOT
@@ -110,11 +114,14 @@ def run_hub_adapter(
             else list(command_override)
         )
         orig_command = worker_hub.command
+        orig_resume_command = worker_hub.resume_command
         worker_hub.command = lambda _lane, _cfg: list(cmd_list)  # type: ignore[assignment]
+        worker_hub.resume_command = lambda _spec, _cfg, _tid: list(cmd_list)  # type: ignore[assignment]
         try:
             job_dir = worker_hub.create_job(args, cfg, dispatch_id=attempt_id, jobs_root=jobs_root)
         finally:
             worker_hub.command = orig_command  # type: ignore[assignment]
+            worker_hub.resume_command = orig_resume_command  # type: ignore[assignment]
     else:
         job_dir = worker_hub.create_job(args, cfg, dispatch_id=attempt_id, jobs_root=jobs_root)
 

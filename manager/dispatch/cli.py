@@ -335,7 +335,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
     note_parser = top_sub.add_parser("note", help="Record outcome verification in both dispatcher and hub ledgers.", allow_abbrev=False)
     add_pool_paths(note_parser)
-    note_parser.add_argument("packet_id", help="Packet ID to note.")
+    note_parser.add_argument("packet_id", nargs="?", help="Packet ID to note.")
+    note_parser.add_argument("--run", type=Path, default=None, help="Run file to review.")
+    note_parser.add_argument("--step", default=None, help="Run step ID to review.")
     note_parser.add_argument("--outcome", choices=_NOTE_OUTCOMES, required=True, help="Verified outcome.")
     note_parser.add_argument("--verification", required=True, help="Evidence / checks run and their results.")
     note_parser.add_argument("--notes", default="", help="Optional reviewer notes.")
@@ -352,6 +354,8 @@ def _build_parser() -> argparse.ArgumentParser:
     add_pool_paths(resubmit_parser)
     resubmit_parser.add_argument("packet_id", help="Existing packet ID to resubmit.")
     resubmit_parser.add_argument("--wait", action="store_true", help="Run synchronously and wait for completion.")
+    resubmit_parser.add_argument("--resume", action="store_true", help="Continue the prior worker session when possible.")
+    resubmit_parser.add_argument("--message-file", type=Path, default=None, help="File containing the message for the resumed worker.")
     resubmit_parser.add_argument(
         "--hub-jobs-dir",
         type=Path,
@@ -503,7 +507,7 @@ def _build_parser() -> argparse.ArgumentParser:
     add_pool_paths(run_check)
     run_check.add_argument("file", type=Path, help="Run file to validate.")
     run_check.add_argument("--checks-dir", type=Path, default=DEFAULT_CHECKS_DIR, help="Override dispatch/checks directory.")
-    for action in ("approve", "start", "status", "stop"):
+    for action in ("approve", "start", "status", "stop", "report"):
         command = run_sub.add_parser(action, help=f"{action.capitalize()} a run file.", allow_abbrev=False)
         add_pool_paths(command)
         command.add_argument("file", type=Path, help="Run file.")
@@ -1230,6 +1234,25 @@ def _cmd_status(args: argparse.Namespace) -> int:
 
 
 def _cmd_note(args: argparse.Namespace) -> int:
+    packet_form = args.packet_id is not None and args.run is None and args.step is None
+    run_form = args.packet_id is None and args.run is not None and args.step is not None
+    if not (packet_form or run_form):
+        print("Specify either a packet ID or both --run and --step", file=sys.stderr)
+        return 2
+    if run_form:
+        from .run_control import note_run_step
+
+        res = note_run_step(args.run, args.step, state_dir=_resolve_state_dir_from_args(args),
+                            outcome=args.outcome, verification=args.verification,
+                            notes=args.notes, outcome_by=args.by)
+        if args.json:
+            print(json.dumps(res, indent=2))
+        elif res.get('ok'):
+            print(f"Noted step {res['step']} of {res['run_key']}: outcome={res['outcome']}")
+        else:
+            for reason in res.get('reasons', []):
+                print(f"{reason['code']}: {reason['message']}", file=sys.stderr)
+        return 0 if res.get('ok') else 3
     try:
         res = note_packet(
             args.packet_id,
@@ -1262,9 +1285,15 @@ def _cmd_note(args: argparse.Namespace) -> int:
 
 def _cmd_resubmit(args: argparse.Namespace) -> int:
     check_recursion_guard()
+    if args.resume != (args.message_file is not None):
+        print("--resume and --message-file must be used together", file=sys.stderr)
+        return 2
+    message = args.message_file.read_text(encoding="utf-8-sig") if args.resume else None
     exit_code, result = resubmit_packet(
         args.packet_id,
         wait=args.wait,
+        resume=args.resume,
+        message=message,
         lanes_path=args.lanes,
         hub_config_path=args.hub_config,
         hosts_dir=args.hosts_dir,
@@ -1486,7 +1515,7 @@ def _cmd_run_check(args: argparse.Namespace) -> int:
 
 
 def _cmd_run_control(args: argparse.Namespace) -> int:
-    from .run_control import approve_run, run_status, start_run, stop_run
+    from .run_control import approve_run, run_report, run_status, start_run, stop_run
 
     state_dir = _resolve_state_dir_from_args(args)
     if args.action == "approve":
@@ -1495,10 +1524,19 @@ def _cmd_run_control(args: argparse.Namespace) -> int:
         result = start_run(args.file, state_dir=state_dir, checks_dir=args.checks_dir, from_step=args.first_step)
     elif args.action == "status":
         result = run_status(args.file, state_dir=state_dir)
+    elif args.action == "report":
+        result = run_report(args.file, state_dir=state_dir)
     else:
         result = stop_run(args.file, state_dir=state_dir)
     if args.json:
         print(json.dumps(result, indent=2))
+    elif args.action == "report" and result.get("ok", True):
+        totals = result['totals']
+        print(f"{result['state']}: {totals['finished']}/{totals['steps']} finished, {totals['unverified']} unverified")
+        for step in result['steps']:
+            print(f"  {step['step']}: {step['status']} nudges={step['nudges']} minutes={step['minutes']} "
+                  f"review={step['review_range'] or '-'} lane={step['lane'] or '-'} "
+                  f"model={step['model'] or '-'} outcome={step['outcome'] or 'unverified'}")
     elif args.action == "status":
         print(f"{result['state']}: pid={result['pid']} worktree={result['worktree']}")
         for step in result['steps']:
@@ -1508,7 +1546,7 @@ def _cmd_run_control(args: argparse.Namespace) -> int:
     else:
         for reason in result.get("reasons", []):
             print(f"{reason['code']}: {reason['message']}")
-    return 0 if args.action == "status" or result.get("ok") else 3
+    return 0 if args.action == "status" or result.get("ok", args.action == "report") else 3
 
 
 def _cmd_projects_list(args: argparse.Namespace) -> int:

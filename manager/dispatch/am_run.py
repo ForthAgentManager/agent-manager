@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 import re
+import signal
 import subprocess
 import time
 from datetime import datetime
@@ -61,7 +63,48 @@ def _count(output):
     return int(matches[-1]) if matches else None
 
 
-def run(path, runner, *, first_step=None, command_runner=None, checks=None, clock=time.monotonic, workspace=None):
+WARMUP_TIMEOUT_S = 120
+
+
+def _warmup(exe_path, timeout_s):
+    try:
+        proc = subprocess.Popen([exe_path], cwd=str(Path(exe_path).parent),
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, start_new_session=os.name != 'nt')
+        try:
+            return proc.wait(timeout=max(timeout_s, WARMUP_TIMEOUT_S)), ''
+        except subprocess.TimeoutExpired:
+            if os.name == 'nt':
+                subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'],
+                               capture_output=True, check=False)
+            else:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            proc.wait()
+            return None, 'still running after warm-up; stopped'
+    except OSError as exc:
+        return 127, str(exc)
+
+
+def _exe_snapshot(root):
+    root = Path(root)
+    result = {}
+    for directory, dirs, files in os.walk(root):
+        dirs[:] = [name for name in dirs if name not in {'.git', 'node_modules', '.venv', '__pycache__'}]
+        for name in files:
+            if name.lower().endswith('.exe'):
+                path = Path(directory) / name
+                try:
+                    stat = path.stat()
+                    result[path.relative_to(root).as_posix()] = (stat.st_mtime_ns, stat.st_size)
+                except OSError:
+                    continue
+    return result
+
+
+def run(path, runner, *, first_step=None, command_runner=None, checks=None, clock=time.monotonic, workspace=None, warmup=None):
     command = command_runner or _command
     try:
         data = load_run_file(path)
@@ -102,6 +145,7 @@ def run(path, runner, *, first_step=None, command_runner=None, checks=None, cloc
     json_path = stem.with_suffix(stem.suffix + ".jsonl")
     log_path = stem.with_suffix(stem.suffix + ".log")
     outcomes = {}
+    warmed_versions = {}
 
     def log(message):
         with log_path.open("a", encoding="utf-8") as stream:
@@ -117,7 +161,7 @@ def run(path, runner, *, first_step=None, command_runner=None, checks=None, cloc
         except (KeyError, TypeError, OSError) as exc:
             return 1, f"Invalid check {name}: {exc}"
 
-    def record(step_id, status, nudges, started, start, problem):
+    def record(step_id, status, nudges, started, start, problem, warmed=None):
         commits = []
         if start:
             code, output = git("rev-list", "--reverse", f"{start}..HEAD")
@@ -126,12 +170,13 @@ def run(path, runner, *, first_step=None, command_runner=None, checks=None, cloc
         item = {"step": step_id, "ok": status == "finished", "status": status,
                 "nudges": nudges, "minutes": round((clock() - started) / 60, 3),
                 "commits": commits, "lane": getattr(runner, "lane", None),
-                "model": getattr(runner, "model", None), "problem": problem}
+                "model": getattr(runner, "model", None), "problem": problem,
+                "warmed": list(warmed or [])}
         with json_path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(item) + "\n")
         log(f"{step_id}: {status}; {problem or 'ok'}")
 
-    def verify(step, start, baseline):
+    def verify(step, start, baseline, before, step_warmed):
         problems = []
         broken = False
         code, head = git("rev-parse", "--verify", "HEAD")
@@ -163,6 +208,15 @@ def run(path, runner, *, first_step=None, command_runner=None, checks=None, cloc
         for name in names:
             code, output = check(name)
             results[name] = (code, output)
+            if name == data.get("BUILD_CHECK") and not code:
+                now = _exe_snapshot(project)
+                for rel in sorted(now):
+                    if now[rel] != before.get(rel) and warmed_versions.get(rel) != now[rel]:
+                        warm_code, text = (warmup or _warmup)(str(Path(project) / rel), WARMUP_TIMEOUT_S)
+                        log(f"warmup {rel}: {'timeout' if warm_code is None else warm_code} {(text or '').splitlines()[0] if text else ''}".rstrip())
+                        warmed_versions[rel] = now[rel]
+                        if rel not in step_warmed:
+                            step_warmed.append(rel)
             if code:
                 problems.append(f"check {name} failed (exit {code}):\n{output}")
                 if name in (data.get("BUILD_CHECK"), data.get("SUITE_CHECK")):
@@ -188,6 +242,8 @@ def run(path, runner, *, first_step=None, command_runner=None, checks=None, cloc
             print(f"Cannot read HEAD: {output}")
             return 5
         start = output.strip()
+        before = _exe_snapshot(project)
+        step_warmed = []
         baseline = None
         if step.get("new_tests"):
             code, output = check(data["SUITE_CHECK"])
@@ -200,28 +256,57 @@ def run(path, runner, *, first_step=None, command_runner=None, checks=None, cloc
                   f"Step {sid}: {step['text']}")
         nudges = 0
         try:
-            session, _ = runner.start(prompt)
-            problem, broken = verify(step, start, baseline)
+            if getattr(runner, 'wants_step', False):
+                session, _ = runner.start(prompt, step=step)
+            else:
+                session, _ = runner.start(prompt)
+            problem, broken = verify(step, start, baseline, before, step_warmed)
             while problem and nudges < nudges_limit:
                 runner.resume(session, problem + "\n\n" + NORTON_RULE)
                 nudges += 1
-                problem, broken = verify(step, start, baseline)
+                problem, broken = verify(step, start, baseline, before, step_warmed)
         except QuotaExceeded as exc:
-            record(sid, "quota", nudges, started, start, str(exc) or "Lane quota reached")
+            record(sid, "quota", nudges, started, start, str(exc) or "Lane quota reached", step_warmed)
             return 2
         status = "finished" if not problem else ("halted" if broken else "gave_up")
-        record(sid, status, nudges, started, start, problem or None)
+        record(sid, status, nudges, started, start, problem or None, step_warmed)
         outcomes[sid] = not problem
         if status == "halted":
             return 1
     return 0
 
 
-def main(path, first_step=None, runner=None, workspace=None):
-    if runner is None:
-        print("The real runner is not wired yet.")
+def main(path, first_step=None, runner=None, workspace=None, state_dir=None, checks_dir=None, warmup=None):
+    from .engine import check_recursion_guard, RecursionGuardError
+    try:
+        check_recursion_guard()
+    except RecursionGuardError:
+        print('A runner started by a worker cannot dispatch.')
         return 5
-    return run(path, runner, first_step=first_step, workspace=workspace)
+    if state_dir is None:
+        print('No state dir: start runs with dispatch run start.')
+        return 5
+    from .projects import load_projects_registry, _norm_path_key, _load_project_checks
+    from .route import DEFAULT_CHECKS_DIR
+    try:
+        data = load_run_file(path)
+        registry = load_projects_registry(Path(state_dir))
+        entry = next((p for p in registry.get('projects', ())
+                      if _norm_path_key(p['path']) == _norm_path_key(data['PROJECT'])), None)
+        if entry is None:
+            print(f"Project is not registered: {data['PROJECT']}")
+            return 5
+        table = _load_project_checks(entry, Path(checks_dir) if checks_dir else DEFAULT_CHECKS_DIR)
+    except (ValueError, TypeError, KeyError, OSError) as exc:
+        print(f'Run setup error: {exc}')
+        return 5
+    if runner is None:
+        from .am_runner import DispatchRunner
+        name = Path(path).name
+        run_name = name[:-7] if name.endswith('.run.py') else Path(path).stem
+        runner = DispatchRunner(run_name=run_name, workspace=workspace or data['PROJECT'],
+                                state_dir=state_dir, checks_dir=checks_dir)
+    return run(path, runner, first_step=first_step, checks=table, workspace=workspace, warmup=warmup)
 
 
 def _cli():
@@ -229,8 +314,11 @@ def _cli():
     parser.add_argument("file")
     parser.add_argument("--from", dest="first_step")
     parser.add_argument("--workspace")
+    parser.add_argument("--state-dir")
+    parser.add_argument("--checks-dir")
     args = parser.parse_args()
-    return main(args.file, first_step=args.first_step, workspace=args.workspace)
+    return main(args.file, first_step=args.first_step, workspace=args.workspace,
+                state_dir=args.state_dir, checks_dir=args.checks_dir)
 
 
 if __name__ == "__main__":

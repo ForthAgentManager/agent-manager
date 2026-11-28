@@ -172,6 +172,8 @@ def _run_adapter(
     keys_dir: Path | str | None = None,
     provider_meta: Mapping[str, Any] | None = None,
     now: dt.datetime | None,
+    resume_job: str | None = None,
+    resume_message: str | None = None,
 ) -> AdapterResult:
     launcher = str(lane_spec.get("launcher") or "")
     if launcher == "hub":
@@ -187,6 +189,8 @@ def _run_adapter(
             hub_jobs_dir=hub_jobs_dir,
             command_override=hub_command_override,
             now=now,
+            resume_job=resume_job,
+            resume_message=resume_message,
         )
     if launcher == "localscout":
         if packet.get("mode") == "forth_define" or lane_id == "local.forth":
@@ -432,6 +436,8 @@ def submit_packet(
     now_fn: Callable[[], dt.datetime] = utc_now,
     sam_spool_dir: Path | None = None,
     _allow_auto_review: bool = True,
+    resume_job: str | None = None,
+    resume_message: str | None = None,
 ) -> tuple[int, dict[str, Any]]:
     """Run a packet synchronously through routing, execution, checks, and ledger recording."""
     check_recursion_guard()
@@ -871,6 +877,8 @@ def submit_packet(
                 keys_dir=keys_dir,
                 provider_meta=lane_provider_meta,
                 now=now_fn(),
+                resume_job=resume_job,
+                resume_message=resume_message,
             )
 
             after_snap = capture_workspace_snapshot(
@@ -923,6 +931,15 @@ def submit_packet(
                     "usd": ad_res.usd,
                     "pool_state_after": pool_state_after,
                     "scope_check": scope_diff.scope_check,
+                    **(
+                        {
+                            "resume_of": (ad_res.raw_record or {}).get("resume_of", resume_job),
+                            "resume_mode": (ad_res.raw_record or {}).get("resume_mode") if lane_spec.get("launcher") == "hub" else "fresh",
+                            "resume_thread_id": (ad_res.raw_record or {}).get("resume_thread_id"),
+                            "resume_reason": (ad_res.raw_record or {}).get("resume_reason") if lane_spec.get("launcher") == "hub" else "adapter cannot resume",
+                        }
+                        if resume_message is not None else {}
+                    ),
                 },
                 state_dir=state_dir,
             )
@@ -1403,6 +1420,8 @@ def resubmit_packet(
     packet_id: str,
     *,
     wait: bool = True,
+    resume: bool = False,
+    message: str | None = None,
     lanes_path: Path = DEFAULT_LANES_PATH,
     hub_config_path: Path = DEFAULT_HUB_CONFIG_PATH,
     hosts_dir: Path = DEFAULT_HOSTS_DIR,
@@ -1419,6 +1438,10 @@ def resubmit_packet(
 ) -> tuple[int, dict[str, Any]]:
     """Re-submit an existing packet using its folded attempt history from the ledger."""
     check_recursion_guard()
+    if resume and not wait:
+        raise DispatcherConfigError('--resume requires --wait')
+    if resume and (message is None or not message.strip()):
+        raise DispatcherConfigError('resume requires a non-empty message')
     _lanes_data, host_cfg, pools_path, ledger_path = load_runtime_context(
         lanes_path=lanes_path,
         hub_config_path=hub_config_path,
@@ -1434,6 +1457,7 @@ def resubmit_packet(
         raise DispatcherConfigError(f"Unknown packet {packet_id!r}: missing {pkt_path}")
     pkt = json.loads(pkt_path.read_text(encoding="utf-8"))
     hist = packet_history(ledger_path, packet_id, parent_id=pkt.get("parent_id"))
+    prior_hub_job = next((att.get("hub_job") for att in reversed(hist) if att.get("hub_job")), None) if resume else None
 
     if not wait:
         launched = spawn_detached_submit(
@@ -1469,6 +1493,8 @@ def resubmit_packet(
         prompts_dir=prompts_dir,
         history=hist,
         passed_gates=passed_gates,
+        resume_job=prior_hub_job,
+        resume_message=message if resume else None,
         **submit_kwargs,
     )
 

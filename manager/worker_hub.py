@@ -24,6 +24,7 @@ WORKER_PREFIX = ('You are a scoped worker and the IMPLEMENTING worker for this a
                  'Report edits, commands/checks and their results, and any genuine blocker. '
                  'End your final message with exactly one line: "STATUS: COMPLETE" when every item is implemented and checked, '
                  'or "STATUS: INCOMPLETE: <what remains and the concrete blocker>" otherwise.\n\n')
+RESUME_FRESH_HEADER = 'A previous attempt at this assignment stopped short. Its failure, verbatim:\n'
 CONTINUE_PROMPT = ('Continue the same assignment in the same workspace; your previous turn ended without "STATUS: COMPLETE". '
                    'Do not hand back and do not restate what remains: implement the remaining items now, run the requested checks, '
                    'fix what fails, and end with the STATUS line. Use "STATUS: INCOMPLETE: ..." only for a concrete blocker you cannot '
@@ -271,7 +272,7 @@ def continue_rounds(job_dir, record, record_path, started):
             return
         if worker_status(last_message(out_path)) == 'complete':
             return
-        tid = thread_id(out_path)
+        tid = thread_id(out_path) or record.get('resume_thread_id')
         remaining = record['timeout'] - (time.monotonic() - started)
         if not tid or remaining < 120:
             record['continuations'].append(dict(round=n, skipped='no thread id' if not tid else 'timeout budget exhausted'))
@@ -305,19 +306,61 @@ def create_job(args, cfg, dispatch_id=None, jobs_root=None):
     if timeout <= 0:
         raise ValueError('Timeout must be positive')
     lane = args.lane or cfg['default_lane']
-    invocation = command(lane, cfg)
-    prompt = Path(args.prompt_file).read_text(encoding='utf-8-sig')
-    job_id = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S') + '-' + uuid.uuid4().hex[:8]
     root = Path(jobs_root) if jobs_root is not None else JOBS_ROOT
+    resume_job = getattr(args, 'resume_job', None)
+    resume_message = getattr(args, 'resume_message', None)
+    if resume_job is not None and resume_message is None:
+        raise ValueError('resume requires a message')
+    prompt = Path(args.prompt_file).read_text(encoding='utf-8-sig')
+    resume_mode = resume_reason = resume_tid = None
+    if resume_message is not None:
+        prior = None
+        prior_dir = None
+        if resume_job and Path(resume_job).name == resume_job and resume_job not in ('.', '..'):
+            prior_dir = root / resume_job
+            try:
+                prior = json.loads((prior_dir / 'job.json').read_text(encoding='utf-8'))
+                if not isinstance(prior, dict):
+                    prior = None
+            except (OSError, ValueError):
+                pass
+        if prior is None:
+            resume_reason = 'no prior job'
+        elif prior.get('lane') != lane:
+            resume_reason = 'different lane'
+        elif cfg['lanes'][lane]['provider'] != 'codex':
+            resume_reason = 'provider cannot resume'
+        else:
+            try:
+                resume_tid = thread_id(prior_dir / 'stdout.jsonl')
+            except OSError:
+                pass
+            resume_tid = resume_tid or prior.get('resume_thread_id')
+            if not resume_tid:
+                resume_reason = 'no thread id'
+        if resume_reason is None:
+            resume_mode = 'resumed'
+            invocation = resume_command(cfg['lanes'][lane], cfg, resume_tid)
+            prompt_text = resume_message + '\n\n' + CONTINUE_PROMPT
+        else:
+            resume_mode = 'fresh'
+            invocation = command(lane, cfg)
+            prompt_text = WORKER_PREFIX + RESUME_FRESH_HEADER + resume_message + '\n\nThe original assignment follows.\n\n' + prompt
+    else:
+        invocation = command(lane, cfg)
+        prompt_text = WORKER_PREFIX + prompt
+    job_id = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S') + '-' + uuid.uuid4().hex[:8]
     job_dir = root / job_id
     job_dir.mkdir(parents=True)
-    (job_dir / 'prompt.txt').write_text(WORKER_PREFIX + prompt, encoding='utf-8')
+    (job_dir / 'prompt.txt').write_text(prompt_text, encoding='utf-8')
     rounds = getattr(args, 'rounds', None)
     if rounds is not None and rounds < 0:
         raise ValueError('Rounds must not be negative')
     resolved_dispatch_id = dispatch_id if dispatch_id is not None else getattr(args, 'dispatch_id', None)
     resolved_dispatch_packet = getattr(args, 'dispatch_packet', None)
     record = dict(id=job_id, created_at=now(), lane=lane, rounds=rounds, provider=cfg['lanes'][lane]['provider'], requested_model=cfg['lanes'][lane]['model'], category=args.category, workspace=str(workspace), timeout=timeout, command=invocation, status='queued', reviews=[], artifacts={'stdout': 'stdout.jsonl', 'stderr': 'stderr.txt', 'prompt': 'prompt.txt'})
+    if resume_message is not None:
+        record.update(resume_of=resume_job, resume_mode=resume_mode, resume_thread_id=resume_tid, resume_reason=resume_reason)
     if resolved_dispatch_id is not None:
         record['dispatch_id'] = resolved_dispatch_id
     if resolved_dispatch_packet is not None:

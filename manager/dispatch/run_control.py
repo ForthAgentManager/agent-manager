@@ -100,6 +100,9 @@ def start_run(path, *, state_dir, checks_dir, from_step=None, launcher=None,
         except (OSError, ValueError, RuntimeError, TypeError, KeyError, subprocess.SubprocessError) as exc:
             return _refuse('no_worktree', f'Cannot create worktree: {exc}')
         cmd = [sys.executable, '-B', '-m', 'dispatch.am_run', str(path), '--workspace', str(worktree)]
+        cmd.extend(['--state-dir', str(state_dir)])
+        if checks_dir is not None:
+            cmd.extend(['--checks-dir', str(checks_dir)])
         if from_step is not None:
             cmd.extend(['--from', from_step])
         pid = (launcher or _launch)(cmd, str(HUB_ROOT), run_dir / 'runner.log')
@@ -165,6 +168,88 @@ def run_status(path, *, state_dir, alive_fn=is_pid_alive):
             'current_step': current_step,
             'nudges_total': sum(r.get('nudges', 0) for r in records if isinstance(r.get('nudges', 0), (int, float))),
             'why': last.get('problem') if status in ('halted', 'quota') else None}
+
+
+def _read_jsonl(path):
+    items = []
+    try:
+        with path.open(encoding='utf-8') as stream:
+            for line in stream:
+                try:
+                    item = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(item, dict):
+                    items.append(item)
+    except OSError:
+        pass
+    return items
+
+
+def note_run_step(path, step_id, *, state_dir, outcome, verification, notes='', outcome_by='coordinator', now_fn=None):
+    path, key = _path_and_key(path)
+    try:
+        data = am_run.load_run_file(path)
+        ids = [step['id'] for step in data['STEPS']]
+    except (ValueError, TypeError, KeyError, OSError) as exc:
+        return _refuse('invalid_run', f'Cannot load run file: {exc}')
+    if step_id not in ids:
+        return _refuse('unknown_step', f'Unknown step: {step_id}')
+    if not verification.strip():
+        return _refuse('no_verification', 'Verification must not be empty')
+    with dispatch_lock(Path(state_dir)):
+        outcome_path = Path(state_dir) / 'runs' / key / 'outcomes.jsonl'
+        outcome_path.parent.mkdir(parents=True, exist_ok=True)
+        timestamp = (now_fn() if now_fn is not None else datetime.now(timezone.utc))
+        if isinstance(timestamp, datetime):
+            timestamp = timestamp.astimezone(timezone.utc).isoformat()
+        item = {'step': step_id, 'outcome': outcome, 'verification': verification,
+                'notes': notes, 'outcome_by': outcome_by, 'time': timestamp}
+        with outcome_path.open('a', encoding='utf-8') as stream:
+            stream.write(json.dumps(item) + '\n')
+    return {'ok': True, 'run_key': key, 'step': step_id, 'outcome': outcome}
+
+
+def run_report(path, *, state_dir):
+    path, key = _path_and_key(path)
+    try:
+        data = am_run.load_run_file(path)
+    except (ValueError, TypeError, KeyError, OSError) as exc:
+        return _refuse('invalid_run', f'Cannot load run file: {exc}')
+    stem = path.with_suffix('')
+    records = _read_jsonl(stem.with_suffix(stem.suffix + '.jsonl'))
+    outcomes = _read_jsonl(Path(state_dir) / 'runs' / key / 'outcomes.jsonl')
+    latest_records = {item.get('step'): item for item in records if isinstance(item.get('step'), str)}
+    latest_outcomes = {item.get('step'): item for item in outcomes if isinstance(item.get('step'), str)}
+    rows = []
+    for step in data['STEPS']:
+        sid = step['id']
+        record = latest_records.get(sid)
+        review = latest_outcomes.get(sid)
+        status = record.get('status', 'not_run') if record is not None else 'not_run'
+        commits = record.get('commits', []) if record is not None else []
+        if not isinstance(commits, list):
+            commits = []
+        rows.append({'step': sid, 'ran': record is not None, 'status': status,
+                     'finished': status == 'finished',
+                     'nudges': record.get('nudges', 0) if record is not None else 0,
+                     'minutes': record.get('minutes', 0) if record is not None else 0,
+                     'commits': commits,
+                     'review_range': f'{commits[0]}^..{commits[-1]}' if commits else None,
+                     'lane': record.get('lane') if record is not None else None,
+                     'model': record.get('model') if record is not None else None,
+                     'problem': record.get('problem') if record is not None else None,
+                     'outcome': review.get('outcome') if review is not None else None,
+                     'outcome_by': review.get('outcome_by') if review is not None else None,
+                     'verified': review is not None})
+    finished = sum(row['finished'] for row in rows)
+    totals = {'steps': len(rows), 'finished': finished, 'not_finished': len(rows) - finished,
+              'not_run': sum(not row['ran'] for row in rows),
+              'nudges': sum(row['nudges'] for row in rows if isinstance(row['nudges'], (int, float))),
+              'minutes': sum(row['minutes'] for row in rows if isinstance(row['minutes'], (int, float))),
+              'unverified': sum(row['ran'] and not row['verified'] for row in rows)}
+    return {'run_key': key, 'state': run_status(path, state_dir=state_dir)['state'],
+            'steps': rows, 'totals': totals}
 
 
 def _kill(pid):
