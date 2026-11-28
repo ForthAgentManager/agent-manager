@@ -17,6 +17,8 @@ from .runfile import check_run_file
 
 _FIELDS = ("BRANCH", "RUNNER", "CONTEXT_FILES", "LIMITS", "STEPS", "NUDGES", "BUILD_CHECK", "SUITE_CHECK")
 _FIXED = "raise SystemExit(am_run.main(__file__))"
+# A design call writes a whole spec and run file; allow more than a classify call.
+DESIGN_TIMEOUT_S = 900.0
 
 
 def render_run_file(data: dict, *, project: str, title: str) -> str:
@@ -79,7 +81,7 @@ def plan_spec_and_runfile(prompt, *, name, out_dir, project_path, state_dir, che
         try:
             raw, _ = invoke_planner(role_decision, current_prompt, stage="spec", call_fn=call_fn,
                                     ledger_path=ledger_path, state_dir=state_dir, workspace=project,
-                                    registry=registry, now_fn=now_fn)
+                                    registry=registry, now_fn=now_fn, timeout_s=DESIGN_TIMEOUT_S)
         except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
             # The ledger already holds the failed planner attempt; report it instead of a traceback.
             run_path.unlink(missing_ok=True)

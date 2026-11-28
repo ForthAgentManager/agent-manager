@@ -252,6 +252,32 @@ class PlanPromptFileTests(RunFileProject):
             self.assertEqual(dispatch_cli.main(self.argv("--prompt", "y", "--prompt-file", str(spec))), 2)
 
 
+class SolPlannerCommandTests(unittest.TestCase):
+    def test_sol_design_call_is_read_only_and_records_tokens(self):
+        from dispatch import planner
+
+        events = [{"type": "thread.started", "thread_id": "t"},
+                  {"type": "item.completed", "item": {"type": "agent_message", "text": "{\"ok\": 1}"}},
+                  {"type": "turn.completed", "usage": {"input_tokens": 1200, "output_tokens": 340}}]
+        seen = {}
+
+        def fake_run(cmd, **kwargs):
+            seen.update(cmd=cmd, kwargs=kwargs)
+            return subprocess.CompletedProcess(cmd, 0, "\n".join(json.dumps(e) for e in events), "")
+
+        role = {"lane": "planner.sol", "kind": "cli_planner", "family": "openai", "model": "gpt-6.2-sol"}
+        with mock.patch.object(planner, "_resolve_cli_exe", lambda provider, cfg: ["codex.exe"]), \
+                mock.patch.object(planner.subprocess, "run", fake_run):
+            text, status, _code, _usd, tin, tout = planner._invoke_real_planner(
+                role, "design this", workspace=None, registry={}, hub_config={}, keys_dir=None, timeout_s=5)
+        cmd = seen["cmd"]
+        self.assertEqual((text, status, tin, tout), ('{"ok": 1}', "completed", 1200, 340))
+        self.assertEqual(cmd[cmd.index("--model") + 1], "gpt-6.2-sol")
+        self.assertEqual(cmd[cmd.index("--sandbox") + 1], "read-only")
+        self.assertIn("model_reasoning_effort=high", cmd)
+        self.assertEqual(seen["kwargs"]["encoding"], "utf-8")
+
+
 class LaneConfigTests(unittest.TestCase):
     def test_templates_match_the_shipped_defaults(self):
         for template, shipped in (("lanes.example.json", DEFAULT_LANES_PATH),

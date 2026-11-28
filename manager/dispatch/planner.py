@@ -24,7 +24,7 @@ from . import (
     DEFAULT_LANES_PATH,
     HUB_ROOT,
 )
-from .adapters.hub import run_hub_adapter
+from .adapters.hub import _extract_tokens, run_hub_adapter
 from .adapters.ollama_chat import run_ollama_chat_adapter
 from .adapters.openai_compat import run_openai_compat_adapter
 from .engine import check_recursion_guard, submit_packet
@@ -249,6 +249,10 @@ def _resolve_cli_exe(provider: str, hub_config: Mapping[str, Any] | None) -> lis
         raise
 
 
+# Reasoning effort for a Codex (Sol) planner call; the user's config.toml is ignored.
+PLANNER_CODEX_EFFORT = "high"
+
+
 def _parse_claude_cli_stdout(stdout_text: str) -> str:
     stripped = stdout_text.strip()
     if not stripped:
@@ -328,6 +332,8 @@ def _invoke_real_planner(
             cmd,
             input=prompt_text,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             capture_output=True,
             timeout=timeout_s,
             cwd=workspace or str(HUB_ROOT),
@@ -335,7 +341,8 @@ def _invoke_real_planner(
         )
         if proc.returncode != 0:
             raise RuntimeError(f"claude planner failed (exit {proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
-        return _parse_claude_cli_stdout(proc.stdout), "completed", None, None, None, None
+        tokens_in, tokens_out = _extract_tokens("claude", proc.stdout)
+        return _parse_claude_cli_stdout(proc.stdout), "completed", None, None, tokens_in, tokens_out
 
     if lane == "planner.sol" or (kind == "cli_planner" and family == "openai"):
         exe = _resolve_cli_exe("codex", hub_config)
@@ -343,9 +350,16 @@ def _invoke_real_planner(
             *exe,
             "exec",
             "--model",
-            model or "gpt-6.1-sol",
+            model or "gpt-6.2-sol",
             "--ignore-user-config",
             "--skip-git-repo-check",
+            # A planner reads the project but never edits it.
+            "--sandbox",
+            "read-only",
+            "--disable",
+            "apps",
+            "--config",
+            f"model_reasoning_effort={PLANNER_CODEX_EFFORT}",
             "--json",
             "-",
         ]
@@ -353,6 +367,8 @@ def _invoke_real_planner(
             cmd,
             input=prompt_text,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             capture_output=True,
             timeout=timeout_s,
             cwd=workspace or str(HUB_ROOT),
@@ -360,7 +376,8 @@ def _invoke_real_planner(
         )
         if proc.returncode != 0:
             raise RuntimeError(f"codex planner failed (exit {proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
-        return _parse_codex_cli_stdout(proc.stdout), "completed", None, None, None, None
+        tokens_in, tokens_out = _extract_tokens("codex", proc.stdout)
+        return _parse_codex_cli_stdout(proc.stdout), "completed", None, None, tokens_in, tokens_out
 
     lanes_cfg = (registry or {}).get("lanes", {})
     lane_spec = dict(lanes_cfg.get(lane, {})) if isinstance(lanes_cfg, Mapping) and lane in lanes_cfg else {}
