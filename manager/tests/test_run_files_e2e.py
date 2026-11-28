@@ -265,14 +265,14 @@ class SolPlannerCommandTests(unittest.TestCase):
             seen.update(cmd=cmd, kwargs=kwargs)
             return subprocess.CompletedProcess(cmd, 0, "\n".join(json.dumps(e) for e in events), "")
 
-        role = {"lane": "planner.sol", "kind": "cli_planner", "family": "openai", "model": "gpt-6.2-sol"}
+        role = {"lane": "planner.sol", "kind": "cli_planner", "family": "openai", "model": "gpt-6.1-sol"}
         with mock.patch.object(planner, "_resolve_cli_exe", lambda provider, cfg: ["codex.exe"]), \
                 mock.patch.object(planner.subprocess, "run", fake_run):
             text, status, _code, _usd, tin, tout = planner._invoke_real_planner(
                 role, "design this", workspace=None, registry={}, hub_config={}, keys_dir=None, timeout_s=5)
         cmd = seen["cmd"]
         self.assertEqual((text, status, tin, tout), ('{"ok": 1}', "completed", 1200, 340))
-        self.assertEqual(cmd[cmd.index("--model") + 1], "gpt-6.2-sol")
+        self.assertEqual(cmd[cmd.index("--model") + 1], "gpt-6.1-sol")
         self.assertEqual(cmd[cmd.index("--sandbox") + 1], "read-only")
         self.assertIn("model_reasoning_effort=high", cmd)
         self.assertEqual(seen["kwargs"]["encoding"], "utf-8")

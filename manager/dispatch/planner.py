@@ -249,6 +249,31 @@ def _resolve_cli_exe(provider: str, hub_config: Mapping[str, Any] | None) -> lis
         raise
 
 
+def _codex_failure_text(stdout_text: str, stderr_text: str, limit: int = 1500) -> str:
+    """The reason a codex exec call failed: its JSON error events, else the end of stderr.
+
+    Codex reports the real failure as {"type": "error"} / turn.failed events on stdout;
+    stderr usually starts with unrelated plugin/MCP connection noise.
+    """
+    reasons = []
+    for line in stdout_text.splitlines():
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(ev, dict):
+            continue
+        if ev.get("type") == "error" and ev.get("message"):
+            reasons.append(str(ev["message"]))
+        elif ev.get("type") == "turn.failed":
+            err = ev.get("error")
+            reasons.append(str(err.get("message") if isinstance(err, dict) else err))
+    if reasons:
+        return " | ".join(reasons)[-limit:]
+    lines = [ln for ln in stderr_text.splitlines() if "rmcp::" not in ln]
+    return ("\n".join(lines).strip() or stderr_text.strip() or stdout_text.strip())[-limit:]
+
+
 # Reasoning effort for a Codex (Sol) planner call; the user's config.toml is ignored.
 PLANNER_CODEX_EFFORT = "high"
 
@@ -350,7 +375,7 @@ def _invoke_real_planner(
             *exe,
             "exec",
             "--model",
-            model or "gpt-6.2-sol",
+            model or "gpt-6.1-sol",
             "--ignore-user-config",
             "--skip-git-repo-check",
             # A planner reads the project but never edits it.
@@ -375,7 +400,7 @@ def _invoke_real_planner(
             check=False,
         )
         if proc.returncode != 0:
-            raise RuntimeError(f"codex planner failed (exit {proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
+            raise RuntimeError(f"codex planner failed (exit {proc.returncode}): {_codex_failure_text(proc.stdout, proc.stderr)}")
         tokens_in, tokens_out = _extract_tokens("codex", proc.stdout)
         return _parse_codex_cli_stdout(proc.stdout), "completed", None, None, tokens_in, tokens_out
 
