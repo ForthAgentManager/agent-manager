@@ -735,7 +735,8 @@ class FullC3StatusSnapshotTests(unittest.TestCase):
 
                 self.assertEqual(lanes["local.forth"]["online_or_local"], "local")
                 self.assertFalse(lanes["local.forth"]["model_locked"])
-                self.assertFalse(lanes["local.forth"]["host_available"])  # hosta-only
+                # Lanes are not pinned to a host; hostb lists the localscout launcher.
+                self.assertTrue(lanes["local.forth"]["host_available"])
                 self.assertIn("localscout", lanes["local.forth"]["local_detail"])
 
                 self.assertEqual(lanes["local.deepseek"]["state_display"], "⚗ experimental")

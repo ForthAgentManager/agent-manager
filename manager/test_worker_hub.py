@@ -15,10 +15,11 @@ class WorkerTests(unittest.TestCase):
             root = Path(temporary)
             prompt = root / 'input.txt'
             prompt.write_text('literal $() ` & " prompt', encoding='utf-8')
-            args = argparse.Namespace(workspace=str(root), timeout=10, lane='flash-high', prompt_file=str(prompt), category='editing')
+            # A stdin lane: agy lanes take the prompt as an argument instead (test_run_files_e2e).
+            args = argparse.Namespace(workspace=str(root), timeout=10, lane='worker', prompt_file=str(prompt), category='editing')
             fake = [sys.executable, '-c', 'import sys,json; print(json.dumps({"model":"test-model", "prompt":sys.stdin.read()}))']
             with patch.object(hub, 'JOBS_ROOT', root / 'jobs'), patch.object(hub, 'command', return_value=fake):
-                directory = hub.create_job(args, {'lanes': {'flash-high': {'provider':'fake','model':'requested'}}, 'default_timeout':10})
+                directory = hub.create_job(args, {'lanes': {'worker': {'provider':'fake','model':'requested'}}, 'default_timeout':10})
                 record = hub.execute(directory)
             self.assertEqual(record['status'], 'completed')
             self.assertEqual(record['reviews'], [])

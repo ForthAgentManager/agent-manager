@@ -1,0 +1,287 @@
+"""Run-file pieces that only meet in a real run: runner packets, RUNNER, start flags, lanes."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+import worker_hub
+from dispatch import DEFAULT_HUB_CONFIG_PATH, DEFAULT_LANES_PATH, HUB_ROOT, am_run
+from dispatch.am_runner import IMPLEMENT_SHAPE, DispatchRunner
+from dispatch.plan_runfile import plan_spec_and_runfile
+from dispatch.projects import add_project, add_project_check
+from dispatch.registry import validate_registry
+from dispatch.roles import resolve_role
+from dispatch.route import dry_run_route
+from dispatch.run_control import approve_run, start_run
+from dispatch.runfile import check_run_file
+
+TEMPLATES = HUB_ROOT.parent / "templates"
+FIXED = "raise SystemExit(am_run.main(__file__))\n"
+
+
+def _git(cwd, *args):
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+
+def _no_worker_env():
+    return mock.patch.dict(os.environ, {k: v for k, v in os.environ.items()
+                                        if k not in ("WORKER_HUB_JOB", "DISPATCH_PACKET")}, clear=True)
+
+
+class RunFileProject(unittest.TestCase):
+    """A registered git project with a 'unit' check, a fresh host profile and state dir."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.repo = self.root / "repo"
+        self.repo.mkdir()
+        _git(self.repo, "init", "-q")
+        _git(self.repo, "config", "user.name", "Test")
+        _git(self.repo, "config", "user.email", "test@example.invalid")
+        (self.repo / "initial").write_text("initial", encoding="utf-8")
+        _git(self.repo, "add", ".")
+        _git(self.repo, "commit", "-q", "-m", "initial")
+        self.state = self.root / "state" / ".dispatch"
+        self.checks = self.root / "checks"
+        self.hosts = self.root / "hosts"
+        self.hosts.mkdir()
+        host = json.loads((TEMPLATES / "host.example.json").read_text(encoding="utf-8"))
+        # USAGE says to copy the example and edit its name: a renamed copy must still validate.
+        host.update(name="mypc", computer_names=["MYPC"], state_root=str(self.root / "state"), launchers=["hub"])
+        (self.hosts / "mypc.json").write_text(json.dumps(host), encoding="utf-8")
+        add_project(self.state, self.repo)
+        with _no_worker_env():
+            add_project_check(self.state, self.repo, "unit", argv=[sys.executable, "-V"], checks_dir=self.checks)
+        self.lanes = json.loads(DEFAULT_LANES_PATH.read_text(encoding="utf-8"))
+        self.path = self.root / "demo.run.py"
+
+    def write_run(self, **data):
+        data.setdefault("PROJECT", str(self.repo))
+        data.setdefault("STEPS", [{"id": "one", "text": "Change", "scope": ["src"], "checks": ["unit"], "evidence": []}])
+        self.path.write_text("".join(f"{k} = {v!r}\n" for k, v in data.items()) + FIXED, encoding="utf-8")
+
+
+class RunnerPacketTests(RunFileProject):
+    def packet(self, route):
+        captured = []
+
+        def submit(packet, **kwargs):
+            captured.append((packet, kwargs))
+            return 0, {"status": "completed", "lane": "terra"}
+
+        runner = DispatchRunner(run_name="demo", workspace=self.repo, state_dir=self.state,
+                                checks_dir=self.checks, submit_fn=submit, route=route,
+                                engine_kwargs={"host_override": "mypc", "hosts_dir": self.hosts})
+        runner.start("brief", step={"id": "one", "scope": ["src"]})
+        return captured[0]
+
+    def decide(self, packet):
+        return dry_run_route(packet, host_override="mypc", hosts_dir=self.hosts, state_dir_override=self.state,
+                             hub_jobs_dir=self.root / "jobs", checks_dir=self.checks)
+
+    def test_runner_lane_is_pinned_and_routes(self):
+        packet, kwargs = self.packet("terra")
+        self.assertEqual(packet["route_override"], ["terra"])
+        self.assertNotIn("shape", packet)
+        self.assertEqual((kwargs["host_override"], kwargs["hosts_dir"]), ("mypc", self.hosts))
+        decision = self.decide(packet)
+        self.assertEqual((decision.action, decision.chosen), ("launch", "terra"), decision.to_dict())
+
+    def test_without_runner_the_packet_carries_the_implementation_shape(self):
+        packet, _ = self.packet(None)
+        self.assertEqual(packet["shape"], IMPLEMENT_SHAPE)
+        self.assertNotIn("route_override", packet)
+        decision = self.decide(packet)
+        self.assertEqual(decision.action, "launch", decision.to_dict())
+        self.assertNotIn("missing_shape", json.dumps(decision.to_dict()))
+
+
+class RunnerFieldTests(RunFileProject):
+    def test_runner_lane_checked_against_the_registry(self):
+        self.write_run(RUNNER="terra")
+        self.assertTrue(check_run_file(self.path, state_dir=self.state, checks_dir=self.checks, lanes=self.lanes)["ok"])
+        self.assertEqual(am_run.load_run_file(self.path)["RUNNER"], "terra")
+        self.write_run(RUNNER=["terra", "sonnet"])
+        self.assertTrue(check_run_file(self.path, state_dir=self.state, checks_dir=self.checks, lanes=self.lanes)["ok"])
+        self.write_run(RUNNER="no-such-lane")
+        result = check_run_file(self.path, state_dir=self.state, checks_dir=self.checks, lanes=self.lanes)
+        self.assertEqual([r["code"] for r in result["reasons"]], ["unknown_lane"])
+        # Without a registry only the shape of RUNNER is checked.
+        self.assertTrue(check_run_file(self.path, state_dir=self.state, checks_dir=self.checks)["ok"])
+        for bad in ([], "", ["terra", 3]):
+            self.write_run(RUNNER=bad)
+            codes = [r["code"] for r in check_run_file(self.path, state_dir=self.state, checks_dir=self.checks)["reasons"]]
+            self.assertEqual(codes, ["format"], bad)
+
+    def test_main_builds_the_runner_with_route_and_config(self):
+        self.write_run(RUNNER="terra")
+        seen = {}
+
+        def fake_run(path, runner, **kwargs):
+            seen.update(route=runner.route, engine=runner.engine_kwargs, checks=kwargs["checks"])
+            return 0
+
+        with _no_worker_env(), mock.patch.object(am_run, "run", fake_run):
+            code = am_run.main(self.path, state_dir=self.state, checks_dir=self.checks,
+                               engine_kwargs={"host_override": "mypc"})
+        self.assertEqual(code, 0)
+        self.assertEqual(seen["route"], ["terra"])
+        self.assertEqual(seen["engine"], {"host_override": "mypc"})
+        self.assertIn("unit", seen["checks"])
+
+    def test_cli_flags_map_to_engine_kwargs(self):
+        args = argparse.Namespace(host="mypc", lanes=str(self.root / "lanes.json"), hub_config=None,
+                                  hosts_dir=str(self.hosts), user_lanes=None)
+        self.assertEqual(am_run.engine_kwargs_from_args(args),
+                         {"host_override": "mypc", "lanes_path": self.root / "lanes.json", "hosts_dir": self.hosts})
+
+
+class StartRunTests(RunFileProject):
+    def test_start_passes_absolute_paths_and_runtime_flags(self):
+        self.write_run(RUNNER="terra")
+        launched = []
+        cwd = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, cwd)
+        rel_state = Path("state") / ".dispatch"
+        rel_checks = Path("checks")
+        self.assertTrue(approve_run(self.path, state_dir=rel_state, checks_dir=rel_checks, lanes=self.lanes)["ok"])
+        result = start_run(self.path, state_dir=rel_state, checks_dir=rel_checks, lanes=self.lanes,
+                           runtime={"--host": "mypc", "--lanes": DEFAULT_LANES_PATH, "--user-lanes": None},
+                           launcher=lambda cmd, cwd, log: launched.append((cmd, cwd)) or 4242,
+                           alive_fn=lambda pid: False)
+        self.assertTrue(result["ok"], result)
+        cmd, run_cwd = launched[0]
+        self.assertEqual(run_cwd, str(HUB_ROOT))
+        flags = dict(zip(cmd[5::2], cmd[6::2]))
+        self.assertEqual(flags["--state-dir"], str(self.state.resolve()))
+        self.assertEqual(flags["--checks-dir"], str(self.checks.resolve()))
+        self.assertEqual((flags["--host"], flags["--lanes"]), ("mypc", str(DEFAULT_LANES_PATH)))
+        self.assertNotIn("--user-lanes", cmd)
+        _git(self.repo, "worktree", "remove", "--force", result["worktree"])
+
+    def test_unknown_runtime_flag_is_refused(self):
+        self.write_run()
+        approve_run(self.path, state_dir=self.state, checks_dir=self.checks)
+        with self.assertRaises(ValueError):
+            start_run(self.path, state_dir=self.state, checks_dir=self.checks, runtime={"--shell": "x"},
+                      launcher=lambda *a: 1, alive_fn=lambda pid: False,
+                      worktree_fn=lambda s, p, n: (self.root / "wt", "b"))
+
+    def test_start_refuses_a_runner_lane_missing_from_the_registry(self):
+        self.write_run(RUNNER="terra")
+        approve_run(self.path, state_dir=self.state, checks_dir=self.checks)
+        lanes = {"lanes": {"sonnet": {}}}
+        result = start_run(self.path, state_dir=self.state, checks_dir=self.checks, lanes=lanes,
+                           launcher=lambda *a: self.fail("launched"), alive_fn=lambda pid: False)
+        self.assertEqual(result["reasons"][0]["code"], "check_failed")
+        self.assertEqual(result["check_reasons"][0]["code"], "unknown_lane")
+
+
+class DesignCallTests(RunFileProject):
+    def test_failed_design_call_is_reported_not_raised(self):
+        def call(role, prompt, stage):
+            raise RuntimeError("codex planner failed (exit 1): model not available")
+
+        result = plan_spec_and_runfile("Make a change", name="demo", out_dir=self.root / "out",
+                                       project_path=self.repo, state_dir=self.state, checks_dir=self.checks,
+                                       call_fn=call, role_decision={"lane": "planner.sol", "no_thinking_model_available": False},
+                                       ledger_path=self.state / "ledger.jsonl")
+        self.assertEqual((result["ok"], result["stage"]), (False, "design_call"))
+        self.assertIn("model not available", result["error"])
+        ledger = [json.loads(line) for line in (self.state / "ledger.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual((ledger[-1]["kind"], ledger[-1]["status"]), ("planner", "infrastructure_failure"))
+
+    def test_prompt_example_reply_yields_a_passing_run_file(self):
+        prompt = (HUB_ROOT / "dispatch" / "prompts" / "design_runfile.md").read_text(encoding="utf-8")
+        example = json.loads(prompt.split("## Short example reply", 1)[1].strip())
+        for step in example["runfile"]["STEPS"]:
+            # Evidence must be paths the runner can find with git ls-files, inside the step's scope.
+            for item in step["evidence"]:
+                self.assertNotIn(" ", item)
+                self.assertTrue(any(item.startswith(prefix) for prefix in step["scope"]), item)
+        result = plan_spec_and_runfile("Add a parser", name="demo", out_dir=self.root / "out",
+                                       project_path=self.repo, state_dir=self.state, checks_dir=self.checks,
+                                       call_fn=lambda *a: example, role_decision={"lane": "opus"},
+                                       registry=self.lanes)
+        self.assertTrue(result["ok"], result)
+
+
+class LaneConfigTests(unittest.TestCase):
+    def test_templates_match_the_shipped_defaults(self):
+        for template, shipped in (("lanes.example.json", DEFAULT_LANES_PATH),
+                                  ("config.example.json", DEFAULT_HUB_CONFIG_PATH)):
+            self.assertEqual(json.loads((TEMPLATES / template).read_text(encoding="utf-8")),
+                             json.loads(shipped.read_text(encoding="utf-8")), template)
+
+    def test_renamed_host_copy_validates_with_the_template_lanes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            hosts = Path(tmp)
+            host = json.loads((TEMPLATES / "host.example.json").read_text(encoding="utf-8"))
+            host.update(name="mypc", computer_names=["MYPC"])
+            (hosts / "mypc.json").write_text(json.dumps(host), encoding="utf-8")
+            result = validate_registry(TEMPLATES / "lanes.example.json", TEMPLATES / "config.example.json", hosts)
+            self.assertEqual([e.code for e in result.errors], [])
+
+    def test_neon_design_lane_command_and_lock(self):
+        cfg = json.loads(DEFAULT_HUB_CONFIG_PATH.read_text(encoding="utf-8"))
+        with mock.patch.object(worker_hub, "executable", lambda provider, cfg: ["agy.exe"]):
+            cmd = worker_hub.command("neon-high", cfg)
+            self.assertEqual(cmd[cmd.index("--model") + 1], "gemini-4-neon-high")
+            self.assertEqual(cmd[-1], "--print")
+            cfg["lanes"]["neon-high"]["model"] = "gemini-4-hydrogen-high"
+            with self.assertRaisesRegex(ValueError, "neon-high"):
+                worker_hub.command("neon-high", cfg)
+
+    def test_design_role_prefers_neon_then_opus(self):
+        lanes = json.loads(DEFAULT_LANES_PATH.read_text(encoding="utf-8"))
+        host = {"name": "mypc", "launchers": ["hub"]}
+        self.assertEqual(resolve_role("design", lanes, {}, host)["lane"], "neon-high")
+        pools = {"google": {"state": "exhausted", "effective_max_concurrency": 0},
+                 "anthropic": {"state": "ok", "effective_max_concurrency": 1}}
+        decision = resolve_role("design", lanes, pools, host)
+        self.assertEqual((decision["lane"], decision["model"]), ("planner.opus", "opus"))
+
+
+class HubConfigTests(unittest.TestCase):
+    def test_continue_rounds_uses_the_config_it_was_given(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job_dir = Path(tmp)
+            (job_dir / "stdout.jsonl").write_text("", encoding="utf-8")
+            record = {"lane": "terra", "status": "completed", "timeout": 600}
+            cfg = {"lanes": {"terra": {"provider": "codex", "model": "m", "effort": "high", "continue_rounds": 1}}}
+            with mock.patch.object(worker_hub, "config", side_effect=AssertionError("read config.json")):
+                worker_hub.continue_rounds(job_dir, record, job_dir / "job.json", 0.0, cfg)
+            self.assertEqual(record["continuations"][0]["skipped"], "no thread id")
+
+    def test_prompt_argument_jobs_get_no_stdin_pipe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job_dir = Path(tmp)
+            (job_dir / "prompt.txt").write_text("design this", encoding="utf-8")
+            record = {"id": "j", "lane": "neon-high", "workspace": tmp, "timeout": 30,
+                      "command": [sys.executable, "-c", "import sys; print(sys.argv[-1])", "--print"]}
+            (job_dir / "job.json").write_text(json.dumps(record), encoding="utf-8")
+            seen = {}
+            real = subprocess.Popen
+
+            def popen(cmd, **kwargs):
+                seen["stdin"] = kwargs.get("stdin")
+                return real(cmd, **kwargs)
+
+            with mock.patch.object(worker_hub.subprocess, "Popen", popen):
+                result = worker_hub.execute(job_dir, {"lanes": {}})
+            self.assertEqual(seen["stdin"], subprocess.DEVNULL)
+            self.assertEqual(result["status"], "completed")
+            self.assertIn("design this", (job_dir / "stdout.jsonl").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

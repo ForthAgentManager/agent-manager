@@ -316,7 +316,7 @@ def _invoke_real_planner(
             *exe,
             "-p",
             "--model",
-            model or "claude-opus-4-6",
+            model or "opus",
             "--output-format",
             "json",
             "--tools",

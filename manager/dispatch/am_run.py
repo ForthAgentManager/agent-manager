@@ -25,7 +25,7 @@ class QuotaExceeded(Exception):
 
 
 def load_run_file(path):
-    names = {"PROJECT", "BRANCH", "CONTEXT_FILES", "LIMITS", "STEPS", "NUDGES", "CHECKS", "BUILD_CHECK", "SUITE_CHECK"}
+    names = {"PROJECT", "BRANCH", "CONTEXT_FILES", "LIMITS", "STEPS", "NUDGES", "CHECKS", "BUILD_CHECK", "SUITE_CHECK", "RUNNER"}
     try:
         tree = ast.parse(Path(path).read_text(encoding="utf-8"), filename=str(path))
     except (OSError, SyntaxError, UnicodeError) as exc:
@@ -276,7 +276,8 @@ def run(path, runner, *, first_step=None, command_runner=None, checks=None, cloc
     return 0
 
 
-def main(path, first_step=None, runner=None, workspace=None, state_dir=None, checks_dir=None, warmup=None):
+def main(path, first_step=None, runner=None, workspace=None, state_dir=None, checks_dir=None, warmup=None,
+         engine_kwargs=None):
     from .engine import check_recursion_guard, RecursionGuardError
     try:
         check_recursion_guard()
@@ -305,7 +306,8 @@ def main(path, first_step=None, runner=None, workspace=None, state_dir=None, che
         name = Path(path).name
         run_name = name[:-7] if name.endswith('.run.py') else Path(path).stem
         runner = DispatchRunner(run_name=run_name, workspace=workspace or data['PROJECT'],
-                                state_dir=state_dir, checks_dir=checks_dir)
+                                state_dir=state_dir, checks_dir=checks_dir,
+                                engine_kwargs=engine_kwargs, route=data.get('RUNNER'))
     return run(path, runner, first_step=first_step, checks=table, workspace=workspace, warmup=warmup)
 
 
@@ -316,9 +318,31 @@ def _cli():
     parser.add_argument("--workspace")
     parser.add_argument("--state-dir")
     parser.add_argument("--checks-dir")
+    # The caller's runtime configuration, so step packets route with the same
+    # lanes, hub config and host as the dispatch command that started the run.
+    parser.add_argument("--host")
+    parser.add_argument("--lanes")
+    parser.add_argument("--hub-config")
+    parser.add_argument("--hosts-dir")
+    parser.add_argument("--user-lanes")
     args = parser.parse_args()
     return main(args.file, first_step=args.first_step, workspace=args.workspace,
-                state_dir=args.state_dir, checks_dir=args.checks_dir)
+                state_dir=args.state_dir, checks_dir=args.checks_dir,
+                engine_kwargs=engine_kwargs_from_args(args))
+
+
+ENGINE_ARGS = (("host", "host_override"), ("lanes", "lanes_path"), ("hub_config", "hub_config_path"),
+               ("hosts_dir", "hosts_dir"), ("user_lanes", "user_lanes_path"))
+
+
+def engine_kwargs_from_args(args):
+    """Map am_run's runtime options to submit_packet/resubmit_packet keyword arguments."""
+    kwargs = {}
+    for attr, key in ENGINE_ARGS:
+        value = getattr(args, attr, None)
+        if value:
+            kwargs[key] = value if attr == "host" else Path(value)
+    return kwargs
 
 
 if __name__ == "__main__":

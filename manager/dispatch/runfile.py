@@ -8,7 +8,7 @@ from .projects import _load_project_checks, _norm_path_key, load_projects_regist
 from .route import DEFAULT_CHECKS_DIR, inspect_git_workspace
 
 
-_NAMES = {"PROJECT", "BRANCH", "CONTEXT_FILES", "LIMITS", "STEPS", "NUDGES", "CHECKS", "BUILD_CHECK", "SUITE_CHECK"}
+_NAMES = {"PROJECT", "BRANCH", "CONTEXT_FILES", "LIMITS", "STEPS", "NUDGES", "CHECKS", "BUILD_CHECK", "SUITE_CHECK", "RUNNER"}
 _FIXED = ast.dump(ast.parse("raise SystemExit(am_run.main(__file__))").body[0])
 
 
@@ -27,8 +27,11 @@ def _scope_parts(value):
     return tuple(parts)
 
 
-def check_run_file(path, *, state_dir, checks_dir=DEFAULT_CHECKS_DIR):
-    """Return all detectable reasons a run file cannot be accepted."""
+def check_run_file(path, *, state_dir, checks_dir=DEFAULT_CHECKS_DIR, lanes=None):
+    """Return all detectable reasons a run file cannot be accepted.
+
+    ``lanes`` is the lanes registry; when given, RUNNER lanes must be defined in it.
+    """
     result = {"ok": False, "path": str(path), "reasons": [], "steps": 0}
     reasons = result["reasons"]
 
@@ -101,6 +104,19 @@ def check_run_file(path, *, state_dir, checks_dir=DEFAULT_CHECKS_DIR):
             is_git = False
         if not is_git:
             add("not_git", f"Project is not inside a git work tree: {project}")
+
+    if "RUNNER" in data:
+        runner = data["RUNNER"]
+        runner_lanes = [runner] if isinstance(runner, str) else runner
+        if not isinstance(runner_lanes, list) or not runner_lanes or any(
+            not isinstance(item, str) or not item.strip() for item in runner_lanes
+        ):
+            add("format", "RUNNER must be a lane name or a non-empty list of lane names")
+        elif lanes is not None:
+            known = (lanes.get("lanes") or {}) if isinstance(lanes, dict) else {}
+            for lane in runner_lanes:
+                if lane not in known:
+                    add("unknown_lane", f"Unknown RUNNER lane: {lane}")
 
     for name in ("BUILD_CHECK", "SUITE_CHECK"):
         value = data.get(name)

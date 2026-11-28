@@ -71,15 +71,18 @@ def executable(provider, cfg):
     raise FileNotFoundError(f'Native executable not found for {provider}; set executables.{provider} in config.json')
 
 
-ALLOWED_AGY_MODELS = ('gemini-4-hydrogen-high', 'claude-sonnet-5-5-high', 'claude-opus-5-5-high', 'gpt-oss-120b-medium')
+ALLOWED_AGY_MODELS = ('gemini-4-hydrogen-high', 'gemini-4-neon-high', 'claude-sonnet-5-5-high', 'claude-opus-5-5-high',
+                      'gpt-oss-120b-medium')
+# Antigravity lanes that must run exactly this model.
+LOCKED_AGY_LANES = {'hydrogen-high': 'gemini-4-hydrogen-high', 'neon-high': 'gemini-4-neon-high'}
 
 
 def command(lane, cfg):
     spec = cfg['lanes'][lane]
     args = executable(spec['provider'], cfg)
     if spec['provider'] == 'agy':
-        if lane == 'hydrogen-high' and spec['model'] != 'gemini-4-hydrogen-high':
-            raise ValueError('Antigravity workers require gemini-4-hydrogen-high')
+        if lane in LOCKED_AGY_LANES and spec['model'] != LOCKED_AGY_LANES[lane]:
+            raise ValueError(f"Antigravity lane {lane!r} requires {LOCKED_AGY_LANES[lane]}")
         if spec['model'] not in ALLOWED_AGY_MODELS:
             raise ValueError(f"Unsupported Antigravity model {spec['model']!r}; allowed: {ALLOWED_AGY_MODELS}")
         args += ['--dangerously-skip-permissions', '--mode', 'accept-edits', '--output-format', 'json', '--model', spec['model'], '--print']
@@ -216,7 +219,8 @@ def _worker_env(job_dir, record):
     return env
 
 
-def execute(job_dir):
+def execute(job_dir, cfg=None):
+    """Run a created job. ``cfg`` is the hub config the job was created with (default: config.json)."""
     record_path = job_dir / 'job.json'
     record = json.loads(record_path.read_text(encoding='utf-8'))
     started = time.monotonic()
@@ -225,20 +229,24 @@ def execute(job_dir):
     try:
         with (job_dir / 'stdout.jsonl').open('wb') as out, (job_dir / 'stderr.txt').open('wb') as err:
             cmd = list(record['command'])
-            if record.get('lane') in ('flash-high', 'flash', 'pro', 'agy-sonnet') or cmd[-1] == '--print':
+            prompt_as_arg = record.get('lane') in ('flash-high', 'flash', 'pro', 'agy-sonnet') or cmd[-1] == '--print'
+            if prompt_as_arg:
                 # agy 1.4.7+ requires the prompt as the --print argument; stdin is not read.
                 prompt_text = (job_dir / 'prompt.txt').read_text(encoding='utf-8')
                 cmd.append(prompt_text if len(prompt_text) < 20000 else f'Read the file {job_dir / "prompt.txt"} and carry out the assignment it describes.')
-            proc = subprocess.Popen(cmd, cwd=record['workspace'], stdin=subprocess.PIPE, stdout=out, stderr=err, env=_worker_env(job_dir, record), start_new_session=os.name != 'nt')
+            # With the prompt as an argument stdin is NUL: an unread stdin pipe can block communicate()
+            # before the timeout is checked, and children the worker starts inherit the open pipe.
+            stdin = subprocess.DEVNULL if prompt_as_arg else subprocess.PIPE
+            proc = subprocess.Popen(cmd, cwd=record['workspace'], stdin=stdin, stdout=out, stderr=err, env=_worker_env(job_dir, record), start_new_session=os.name != 'nt')
             record['worker_pid'] = proc.pid
             save(record_path, record)
             try:
-                proc.communicate((job_dir / 'prompt.txt').read_bytes(), timeout=record['timeout'])
+                proc.communicate(None if prompt_as_arg else (job_dir / 'prompt.txt').read_bytes(), timeout=record['timeout'])
                 record.update(status='completed' if proc.returncode == 0 else 'cli_failed', exit_code=proc.returncode)
             except subprocess.TimeoutExpired:
                 kill_tree(proc)
                 record.update(status='timeout', exit_code=proc.returncode)
-        continue_rounds(job_dir, record, record_path, started)
+        continue_rounds(job_dir, record, record_path, started, cfg)
         record['worker_status'] = worker_status(last_message(job_dir / 'stdout.jsonl'))
         record['resolved_models'] = resolved_models(job_dir / 'stdout.jsonl')
         record['native_error'] = native_error(job_dir / 'stdout.jsonl')
@@ -251,16 +259,17 @@ def execute(job_dir):
     return record
 
 
-def continue_rounds(job_dir, record, record_path, started):
+def continue_rounds(job_dir, record, record_path, started, cfg=None):
     """Resume a Codex session that ended without "STATUS: COMPLETE", up to the lane's continue_rounds.
 
     Output is appended to the same stdout.jsonl. Each round is recorded; the job's overall timeout
     still bounds the total time.
     """
-    try:
-        cfg = config()
-    except (OSError, ValueError):
-        return
+    if cfg is None:
+        try:
+            cfg = config()
+        except (OSError, ValueError):
+            return
     spec = cfg.get('lanes', {}).get(record.get('lane') or '', {})
     rounds = int(record['rounds'] if record.get('rounds') is not None else (spec.get('continue_rounds', 0) or 0))
     if spec.get('provider') != 'codex' or rounds <= 0:

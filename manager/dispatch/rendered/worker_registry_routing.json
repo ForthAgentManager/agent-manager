@@ -13,9 +13,7 @@
         "extract",
         "analyze"
       ],
-      "hosts": [
-        "hosta"
-      ],
+      "hosts": "all",
       "model": "moe"
     },
     "local.plan": {
@@ -28,9 +26,7 @@
         "analyze",
         "plan"
       ],
-      "hosts": [
-        "hosta"
-      ],
+      "hosts": "all",
       "model": "moe"
     },
     "local.review": {
@@ -42,9 +38,7 @@
       "modes": [
         "review"
       ],
-      "hosts": [
-        "hosta"
-      ],
+      "hosts": "all",
       "model": "moe"
     },
     "local.forth": {
@@ -55,9 +49,7 @@
       "modes": [
         "forth_define"
       ],
-      "hosts": [
-        "hosta"
-      ],
+      "hosts": "all",
       "model": "q14"
     },
     "luna": {
@@ -149,6 +141,20 @@
       "expect_model": "gemini-4-hydrogen-high",
       "model_locked": true
     },
+    "neon-high": {
+      "pool": "google",
+      "state": "active",
+      "launcher": "hub",
+      "family": "google",
+      "modes": [
+        "plan",
+        "analyze",
+        "review"
+      ],
+      "hosts": "all",
+      "expect_model": "gemini-4-neon-high",
+      "model_locked": true
+    },
     "mistral.extract": {
       "pool": "mistral",
       "state": "experimental",
@@ -158,9 +164,7 @@
         "extract",
         "analyze"
       ],
-      "hosts": [
-        "hosta"
-      ],
+      "hosts": "all",
       "model": "devstral-small"
     },
     "mistral.analyze": {
@@ -171,9 +175,7 @@
       "modes": [
         "analyze"
       ],
-      "hosts": [
-        "hosta"
-      ],
+      "hosts": "all",
       "model": "mistral-medium-3.5"
     },
     "mistral.review": {
@@ -184,9 +186,7 @@
       "modes": [
         "review"
       ],
-      "hosts": [
-        "hosta"
-      ],
+      "hosts": "all",
       "model": "mistral-medium-3.5"
     },
     "coordinator": {

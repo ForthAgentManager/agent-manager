@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import pprint
 import re
+import subprocess
 
 from .planner import build_project_outline, extract_json_object, invoke_planner
 from .pools import utc_now
@@ -14,7 +15,7 @@ from .roles import resolve_role
 from .runfile import check_run_file
 
 
-_FIELDS = ("BRANCH", "CONTEXT_FILES", "LIMITS", "STEPS", "NUDGES", "BUILD_CHECK", "SUITE_CHECK")
+_FIELDS = ("BRANCH", "RUNNER", "CONTEXT_FILES", "LIMITS", "STEPS", "NUDGES", "BUILD_CHECK", "SUITE_CHECK")
 _FIXED = "raise SystemExit(am_run.main(__file__))"
 
 
@@ -75,9 +76,15 @@ def plan_spec_and_runfile(prompt, *, name, out_dir, project_path, state_dir, che
             current_prompt += "\n\n## Your previous run file was refused\n" + "\n".join(
                 f"{reason['code']}: {reason['message']}" for reason in reasons
             )
-        raw, _ = invoke_planner(role_decision, current_prompt, stage="spec", call_fn=call_fn,
-                                ledger_path=ledger_path, state_dir=state_dir, workspace=project,
-                                registry=registry, now_fn=now_fn)
+        try:
+            raw, _ = invoke_planner(role_decision, current_prompt, stage="spec", call_fn=call_fn,
+                                    ledger_path=ledger_path, state_dir=state_dir, workspace=project,
+                                    registry=registry, now_fn=now_fn)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+            # The ledger already holds the failed planner attempt; report it instead of a traceback.
+            run_path.unlink(missing_ok=True)
+            return {"ok": False, "stage": "design_call", "role": role_decision.get("lane"),
+                    "error": f"{type(exc).__name__}: {exc}"}
         try:
             reply = extract_json_object(raw)
             spec = reply.get("spec_markdown")
@@ -96,7 +103,7 @@ def plan_spec_and_runfile(prompt, *, name, out_dir, project_path, state_dir, che
             return {"ok": False, "stage": "checks", "checks_user_must_add": missing_checks,
                     "spec_path": str(spec_path)}
         run_path.write_text(render_run_file(data, project=project, title=name), encoding="utf-8")
-        result = check_run_file(run_path, state_dir=state_dir, checks_dir=checks_dir)
+        result = check_run_file(run_path, state_dir=state_dir, checks_dir=checks_dir, lanes=registry or None)
         if result["ok"]:
             spec_path.write_text(spec, encoding="utf-8")
             return {"ok": True, "spec_path": str(spec_path), "runfile_path": str(run_path),

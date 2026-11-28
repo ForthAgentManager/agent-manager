@@ -69,6 +69,7 @@ class RegistryTests(unittest.TestCase):
             "terra-xhigh",
             "sonnet",
             "hydrogen-high",
+            "neon-high",
             "mistral.extract",
             "mistral.analyze",
             "mistral.review",
@@ -197,7 +198,11 @@ class RegistryTests(unittest.TestCase):
         self.assertIn("missing_shape", codes)
 
         # invalid_route_terminal (ending in hosta-only lane, experimental gated lane, or deterministic in multi-lane route)
-        res = self._validate_mutated(lambda d: d["routes"][18].update({"lanes": ["terra", "local.forth"]}))
+        def host_only_terminal(d):
+            d["lanes"]["local.forth"]["hosts"] = ["hosta"]
+            d["routes"][18].update({"lanes": ["terra", "local.forth"]})
+
+        res = self._validate_mutated(host_only_terminal)
         self.assertIn("invalid_route_terminal", {e.code for e in res.errors})
 
         res = self._validate_mutated(

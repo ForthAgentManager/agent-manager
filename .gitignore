@@ -12,3 +12,4 @@ forth/skills/*
 !forth/skills/manifest.f
 manager/.dispatch/
 .worker-hub/
+manager/dispatch/checks/

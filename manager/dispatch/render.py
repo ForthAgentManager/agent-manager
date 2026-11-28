@@ -131,7 +131,8 @@ def render_claude_lanes(lanes_data: dict[str, Any]) -> str:
         *_render_lane_table_lines(lanes_data),
         "",
         "Route order in `lanes.json` is the only lane ordering (cheapest first). "
-        "`hydrogen-high` is model-locked to `gemini-4-hydrogen-high`; no other Antigravity model is allowed.",
+        "`hydrogen-high` is model-locked to `gemini-4-hydrogen-high` and `neon-high` to `gemini-4-neon-high`; "
+        "no other Antigravity model is allowed for those lanes.",
         END_CLAUDE_LANES,
         "",
     ]

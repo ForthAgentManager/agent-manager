@@ -24,10 +24,10 @@ ROLE_NAMES: tuple[str, ...] = (
 )
 
 DEFAULT_ROLES: dict[str, list[str]] = {
-    "design": ["sol", "opus"],
+    "design": ["neon-high", "opus", "sol"],
     "coordinator": ["sonnet", "opus"],
-    "spec": ["opus", "sol"],
-    "planner": ["opus", "sol"],
+    "spec": ["opus", "neon-high", "sol"],
+    "planner": ["opus", "neon-high", "sol"],
     "reviewer": ["terra", "sonnet", "hydrogen-high"],
     "prompt": ["sonnet", "sol", "hydrogen-high"],
 }
@@ -37,7 +37,7 @@ LOGICAL_CANDIDATES: dict[str, dict[str, Any]] = {
         "pool": "anthropic",
         "provider_family": "anthropic",
         "kind": "cli_planner",
-        "model": "claude-opus-4-6",
+        "model": "opus",
         "lane": "planner.opus",
         "launcher": "claude_cli",
     },
@@ -45,7 +45,7 @@ LOGICAL_CANDIDATES: dict[str, dict[str, Any]] = {
         "pool": "anthropic",
         "provider_family": "anthropic",
         "kind": "cli_planner",
-        "model": "claude-opus-4-6",
+        "model": "opus",
         "lane": "planner.opus",
         "launcher": "claude_cli",
     },
@@ -74,6 +74,8 @@ _KNOWN_ALIAS_HINTS: dict[str, dict[str, str]] = {
     "terra-xhigh": {"lane": "terra-xhigh", "family": "openai", "pool": "chatgpt"},
     "luna": {"lane": "luna", "family": "openai", "pool": "chatgpt"},
     "hydrogen-high": {"lane": "hydrogen-high", "family": "google", "pool": "google"},
+    "neon": {"lane": "neon-high", "family": "google", "pool": "google"},
+    "neon-high": {"lane": "neon-high", "family": "google", "pool": "google"},
     "astra": {"model_sub": "astra", "family": "openai", "pool": "chatgpt"},
     "fable": {"model_sub": "fable", "family": "anthropic", "pool": "anthropic"},
     "argon": {"model_sub": "argon", "family": "google", "pool": "google"},

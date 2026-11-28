@@ -42,10 +42,10 @@ def _refuse(code, message, **extra):
     return {'ok': False, 'reasons': [{'code': code, 'message': message}], **extra}
 
 
-def approve_run(path, *, state_dir, checks_dir):
+def approve_run(path, *, state_dir, checks_dir, lanes=None):
     path, key = _path_and_key(path)
     with dispatch_lock(Path(state_dir)):
-        result = check_run_file(path, state_dir=state_dir, checks_dir=checks_dir)
+        result = check_run_file(path, state_dir=state_dir, checks_dir=checks_dir, lanes=lanes)
         if not result['ok']:
             return {'ok': False, 'reasons': result['reasons']}
         digest = _digest(path)
@@ -67,10 +67,20 @@ def _launch(cmd, cwd, log_path):
     return proc.pid
 
 
+RUNTIME_FLAGS = ('--host', '--lanes', '--hub-config', '--hosts-dir', '--user-lanes')
+
+
 def start_run(path, *, state_dir, checks_dir, from_step=None, launcher=None,
-              alive_fn=is_pid_alive, worktree_fn=ensure_worktree):
+              alive_fn=is_pid_alive, worktree_fn=ensure_worktree, runtime=None, lanes=None):
+    """Start an approved run detached in a fresh worktree.
+
+    ``runtime`` maps am_run runtime flags (RUNTIME_FLAGS) to values, so the runner's
+    step packets use the same lanes, hub config and host as this command.
+    """
     path, key = _path_and_key(path)
-    state_dir = Path(state_dir)
+    # The runner starts in HUB_ROOT, so relative paths from the caller's folder must be resolved here.
+    state_dir = Path(state_dir).resolve()
+    checks_dir = Path(checks_dir).resolve() if checks_dir is not None else None
     run_dir = state_dir / 'runs' / key
     with dispatch_lock(state_dir):
         approval = _read_json(run_dir / 'approval.json')
@@ -82,7 +92,7 @@ def start_run(path, *, state_dir, checks_dir, from_step=None, launcher=None,
             return _refuse('changed_since_approval', 'Run file cannot be read')
         if approval.get('path') != str(path) or approval.get('sha256') != digest:
             return _refuse('changed_since_approval', 'Run file changed since approval')
-        checked = check_run_file(path, state_dir=state_dir, checks_dir=checks_dir)
+        checked = check_run_file(path, state_dir=state_dir, checks_dir=checks_dir, lanes=lanes)
         if not checked['ok']:
             return _refuse('check_failed', 'Run file validation failed', check_reasons=checked['reasons'])
         state = _read_json(run_dir / 'state.json')
@@ -103,6 +113,11 @@ def start_run(path, *, state_dir, checks_dir, from_step=None, launcher=None,
         cmd.extend(['--state-dir', str(state_dir)])
         if checks_dir is not None:
             cmd.extend(['--checks-dir', str(checks_dir)])
+        for flag, value in (runtime or {}).items():
+            if flag not in RUNTIME_FLAGS:
+                raise ValueError(f'Unknown runtime flag: {flag}')
+            if value is not None:
+                cmd.extend([flag, str(value)])
         if from_step is not None:
             cmd.extend(['--from', from_step])
         pid = (launcher or _launch)(cmd, str(HUB_ROOT), run_dir / 'runner.log')

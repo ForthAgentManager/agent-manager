@@ -125,7 +125,7 @@ def run_hub_adapter(
     else:
         job_dir = worker_hub.create_job(args, cfg, dispatch_id=attempt_id, jobs_root=jobs_root)
 
-    record = worker_hub.execute(job_dir)
+    record = worker_hub.execute(job_dir, cfg)
     stdout_path = job_dir / "stdout.jsonl"
     stderr_path = job_dir / "stderr.txt"
     stdout_text = stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.is_file() else ""

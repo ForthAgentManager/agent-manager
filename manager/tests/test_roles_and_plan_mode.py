@@ -172,7 +172,7 @@ class RolesConfigAndOverlayTests(unittest.TestCase):
             self.assertTrue(res.ok, res.to_dict())
             self.assertEqual(res.lanes_data["roles"]["planner"], ["sol", "opus"])
             self.assertEqual(res.lanes_data["roles"]["usual_subagent"], "terra")
-            self.assertEqual(res.lanes_data["roles"]["design"], ["sol", "opus"])
+            self.assertEqual(res.lanes_data["roles"]["design"], ["neon-high", "opus", "sol"])
 
             # Secret fields in lanes.user.json must be rejected cleanly.
             _write_json(
@@ -235,7 +235,7 @@ class ResolveRoleTests(unittest.TestCase):
     def test_preference_order_all_roles_when_healthy(self) -> None:
         pools = evaluate_all_pools(self.registry, self._healthy_pools(), now=_now_dt())
         expected_lanes = {
-            "design": "planner.sol",
+            "design": "neon-high",
             "coordinator": "sonnet",
             "spec": "planner.opus",
             "planner": "planner.opus",
@@ -282,14 +282,14 @@ class ResolveRoleTests(unittest.TestCase):
         )
         self.assertEqual(res_fable["lane"], "terra")
 
-    def test_anthropic_unknown_skips_opus_picks_sol(self) -> None:
+    def test_anthropic_unknown_skips_opus_picks_next(self) -> None:
         raw_pools = self._healthy_pools()
         raw_pools["anthropic"] = {"state": "unknown"}
         pools = evaluate_all_pools(self.registry, raw_pools, now=_now_dt())
 
         for role_name in ("spec", "planner"):
             res = resolve_role(role_name, self.registry, pools, self.hostb_host, now=_now_dt())
-            self.assertEqual(res["lane"], "planner.sol")
+            self.assertEqual(res["lane"], "neon-high")
             self.assertEqual(res["considered"][0]["status"], "rejected")
             self.assertEqual(res["considered"][0]["reason"], "anthropic_unknown_no_opus")
 
@@ -299,9 +299,9 @@ class ResolveRoleTests(unittest.TestCase):
         raw_pools["anthropic"] = {"state": "low", "pct": 75.0, "pct_5h": 75.0, "pct_week": 30.0, "seen": seen}
         pools = evaluate_all_pools(self.registry, raw_pools, now=_now_dt())
 
-        # spec/planner avoid Anthropic when low_pct -> planner.sol
+        # spec/planner avoid Anthropic when low_pct -> neon-high
         spec_res = resolve_role("spec", self.registry, pools, self.hostb_host, now=_now_dt())
-        self.assertEqual(spec_res["lane"], "planner.sol")
+        self.assertEqual(spec_res["lane"], "neon-high")
         # prompt skips sonnet (low_pct) -> sol -> planner.sol
         prompt_res = resolve_role("prompt", self.registry, pools, self.hostb_host, now=_now_dt())
         self.assertEqual(prompt_res["lane"], "planner.sol")

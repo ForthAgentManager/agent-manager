@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import shlex
 import sys
-from typing import Sequence
+from typing import Any, Mapping, Sequence
 
 from . import (
     DEFAULT_HOSTS_DIR,
@@ -1500,10 +1500,30 @@ def _parse_check_cmd_tokens(raw_tokens: Sequence[str]) -> list[str]:
     return [str(tok) for tok in raw_tokens if str(tok)]
 
 
+def _run_lanes(args: argparse.Namespace) -> dict:
+    """Effective lanes registry (with the user overlay) for checking a run file's RUNNER."""
+    from .registry import load_lanes
+
+    return load_lanes(lanes_path=args.lanes, hub_config_path=args.hub_config, hosts_dir=args.hosts_dir,
+                      user_lanes_path=args.user_lanes)
+
+
+def _run_runtime_flags(args: argparse.Namespace, host_cfg: Mapping[str, Any]) -> dict[str, Any]:
+    """am_run flags that reproduce this command's configuration in the detached runner."""
+    return {
+        "--host": host_cfg.get("name"),
+        "--lanes": Path(args.lanes).resolve(),
+        "--hub-config": Path(args.hub_config).resolve(),
+        "--hosts-dir": Path(args.hosts_dir).resolve(),
+        "--user-lanes": Path(args.user_lanes).resolve() if args.user_lanes else None,
+    }
+
+
 def _cmd_run_check(args: argparse.Namespace) -> int:
     from .runfile import check_run_file
 
-    result = check_run_file(args.file, state_dir=_resolve_state_dir_from_args(args), checks_dir=args.checks_dir)
+    result = check_run_file(args.file, state_dir=_resolve_state_dir_from_args(args), checks_dir=args.checks_dir,
+                            lanes=_run_lanes(args))
     if args.json:
         print(json.dumps(result, indent=2))
     elif result["ok"]:
@@ -1519,9 +1539,12 @@ def _cmd_run_control(args: argparse.Namespace) -> int:
 
     state_dir = _resolve_state_dir_from_args(args)
     if args.action == "approve":
-        result = approve_run(args.file, state_dir=state_dir, checks_dir=args.checks_dir)
+        result = approve_run(args.file, state_dir=state_dir, checks_dir=args.checks_dir, lanes=_run_lanes(args))
     elif args.action == "start":
-        result = start_run(args.file, state_dir=state_dir, checks_dir=args.checks_dir, from_step=args.first_step)
+        # The runner routes its step packets, which needs the host profile.
+        host_cfg = resolve_host(args.host, hosts_dir=args.hosts_dir)
+        result = start_run(args.file, state_dir=state_dir, checks_dir=args.checks_dir, from_step=args.first_step,
+                           runtime=_run_runtime_flags(args, host_cfg), lanes=_run_lanes(args))
     elif args.action == "status":
         result = run_status(args.file, state_dir=state_dir)
     elif args.action == "report":
@@ -1761,6 +1784,8 @@ def _cmd_plan_runfile(args: argparse.Namespace) -> int:
         print(f"Spec: {result['spec_path']}\nRun file: {result['runfile_path']}")
     else:
         print(f"Run-file planning failed: {result.get('stage')}", file=sys.stderr)
+        if result.get("error"):
+            print(f"  {result['error']}", file=sys.stderr)
         for reason in result.get("reasons", []):
             print(f"  {reason['code']}: {reason['message']}", file=sys.stderr)
         for check in result.get("checks_user_must_add", []):

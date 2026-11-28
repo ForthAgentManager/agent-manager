@@ -9,12 +9,22 @@ from uuid import uuid4
 from .am_run import QuotaExceeded
 
 
+# Shape 11 in lanes.json: implementation with tests from a precise spec.
+IMPLEMENT_SHAPE = 11
+
+
 class DispatchRunner:
+    """Run each step as an implement packet through submit_packet; nudge through resume.
+
+    ``route`` pins the step packets to the run file's RUNNER lane(s) via route_override;
+    without it the packets carry the implementation shape and normal routing applies.
+    """
+
     wants_step = True
 
     def __init__(self, *, run_name, workspace, state_dir, checks_dir=None,
                  packets_dir=None, minutes=60.0, submit_fn=None, resubmit_fn=None,
-                 engine_kwargs=None):
+                 engine_kwargs=None, route=None):
         self.run_name = run_name
         self.workspace = workspace
         self.state_dir = Path(state_dir)
@@ -24,6 +34,9 @@ class DispatchRunner:
         self.submit_fn = submit_fn
         self.resubmit_fn = resubmit_fn
         self.engine_kwargs = dict(engine_kwargs or {})
+        if isinstance(route, str):
+            route = [route]
+        self.route = [str(item) for item in route] if route else None
         self.lane = None
         self.model = None
         self.last_result = None
@@ -60,6 +73,10 @@ class DispatchRunner:
                   'isolation': 'none', 'auto_review': False,
                   'budget': {'usd': 0, 'minutes': self.minutes},
                   'origin': {'kind': 'am_run'}}
+        if self.route:
+            packet['route_override'] = list(self.route)
+        else:
+            packet['shape'] = IMPLEMENT_SHAPE
         packet_path = directory / 'packet.json'
         packet_path.write_text(json.dumps(packet, indent=2) + '\n', encoding='utf-8')
         submit = self.submit_fn

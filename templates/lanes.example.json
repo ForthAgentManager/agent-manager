@@ -25,10 +25,10 @@
     }
   },
   "roles": {
-    "design": ["sol", "opus"],
+    "design": ["neon-high", "opus", "sol"],
     "coordinator": ["sonnet", "opus"],
-    "spec": ["opus", "sol"],
-    "planner": ["opus", "sol"],
+    "spec": ["opus", "neon-high", "sol"],
+    "planner": ["opus", "neon-high", "sol"],
     "reviewer": ["terra", "sonnet", "hydrogen-high"],
     "prompt": ["sonnet", "sol", "hydrogen-high"]
   },
@@ -43,8 +43,7 @@
       "task_class": "compress",
       "model": "moe",
       "max_concurrency": 1,
-      "timeout_s": 600,
-      "hosts": ["hosta"]
+      "timeout_s": 600
     },
     "local.plan": {
       "pool": "local",
@@ -56,8 +55,7 @@
       "task_class": "plan",
       "model": "moe",
       "max_concurrency": 1,
-      "timeout_s": 600,
-      "hosts": ["hosta"]
+      "timeout_s": 600
     },
     "local.review": {
       "pool": "local",
@@ -69,8 +67,7 @@
       "task_class": "review",
       "model": "moe",
       "max_concurrency": 1,
-      "timeout_s": 600,
-      "hosts": ["hosta"]
+      "timeout_s": 600
     },
     "local.forth": {
       "pool": "local",
@@ -82,8 +79,7 @@
       "model": "q14",
       "self_verifying": true,
       "max_concurrency": 1,
-      "timeout_s": 600,
-      "hosts": ["hosta"]
+      "timeout_s": 600
     },
     "luna": {
       "pool": "chatgpt",
@@ -163,6 +159,19 @@
       "timeout_s": 1800,
       "needs_clean_tree": false
     },
+    "neon-high": {
+      "pool": "google",
+      "state": "active",
+      "launcher": "hub",
+      "hub_lane": "neon-high",
+      "family": "google",
+      "modes": ["plan", "analyze", "review"],
+      "expect_model": "gemini-4-neon-high",
+      "model_locked": true,
+      "max_concurrency": 1,
+      "timeout_s": 1800,
+      "needs_clean_tree": false
+    },
     "mistral.extract": {
       "pool": "mistral",
       "state": "experimental",
@@ -173,8 +182,7 @@
       "model": "devstral-small",
       "per_call_usd_cap": 0.03,
       "max_concurrency": 2,
-      "timeout_s": 300,
-      "hosts": ["hosta"]
+      "timeout_s": 300
     },
     "mistral.analyze": {
       "pool": "mistral",
@@ -186,8 +194,7 @@
       "model": "mistral-medium-3.5",
       "per_call_usd_cap": 0.10,
       "max_concurrency": 2,
-      "timeout_s": 300,
-      "hosts": ["hosta"]
+      "timeout_s": 300
     },
     "mistral.review": {
       "pool": "mistral",
@@ -199,8 +206,7 @@
       "model": "mistral-medium-3.5",
       "per_call_usd_cap": 0.15,
       "max_concurrency": 2,
-      "timeout_s": 300,
-      "hosts": ["hosta"]
+      "timeout_s": 300
     },
     "coordinator": {
       "pseudo": "handback"
