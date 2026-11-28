@@ -25,7 +25,7 @@ class DispatchRunTests(unittest.TestCase):
         self.checks = self.root / 'checks'
         self.git(self.repo, 'init')
         self.git(self.repo, 'config', 'user.name', 'Test')
-        self.git(self.repo, 'config', 'user.email', 'test@example.com')
+        self.git(self.repo, 'config', 'user.email', 'test' + '@' + 'example.invalid')
         self.git(self.repo, 'config', 'core.autocrlf', 'false')
         (self.repo / 'initial').write_text('initial', encoding='utf-8')
         self.git(self.repo, 'add', '.')

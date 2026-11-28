@@ -239,7 +239,7 @@ class ResolveRoleTests(unittest.TestCase):
             "coordinator": "sonnet",
             "spec": "planner.opus",
             "planner": "planner.opus",
-            "reviewer": "terra",
+            "reviewer": "planner.sol",
             "prompt": "sonnet",
         }
         for role_name, expected_lane in expected_lanes.items():
@@ -257,10 +257,11 @@ class ResolveRoleTests(unittest.TestCase):
             cross_family_of="terra",
             now=_now_dt(),
         )
-        self.assertEqual(res_terra["lane"], "sonnet")
+        # Reviewer defaults are sol, opus, neon-high: a Terra (OpenAI) worker skips sol for opus.
+        self.assertEqual(res_terra["lane"], "planner.opus")
         self.assertEqual(res_terra["family"], "anthropic")
 
-        # "astra" is an OpenAI display alias -> excludes terra -> selects sonnet.
+        # "astra" is an OpenAI display alias -> excludes sol -> selects opus.
         res_astra = resolve_role(
             "reviewer",
             self.registry,
@@ -269,9 +270,9 @@ class ResolveRoleTests(unittest.TestCase):
             cross_family_of="astra",
             now=_now_dt(),
         )
-        self.assertEqual(res_astra["lane"], "sonnet")
+        self.assertEqual(res_astra["lane"], "planner.opus")
 
-        # "fable" is an Anthropic display alias -> terra (OpenAI) stays eligible.
+        # "fable" is an Anthropic display alias -> sol (OpenAI) stays eligible.
         res_fable = resolve_role(
             "reviewer",
             self.registry,
@@ -280,7 +281,7 @@ class ResolveRoleTests(unittest.TestCase):
             cross_family_of="fable",
             now=_now_dt(),
         )
-        self.assertEqual(res_fable["lane"], "terra")
+        self.assertEqual(res_fable["lane"], "planner.sol")
 
     def test_anthropic_unknown_skips_opus_picks_next(self) -> None:
         raw_pools = self._healthy_pools()
@@ -721,7 +722,7 @@ class PlanWorkflowAndExecutionE2ETests(unittest.TestCase):
             self.assertEqual(rc, 0)
             roles_out = json.loads(buf.getvalue())
             self.assertEqual(roles_out["resolved"]["spec"]["lane"], "planner.opus")
-            self.assertEqual(roles_out["resolved"]["reviewer"]["lane"], "terra")
+            self.assertEqual(roles_out["resolved"]["reviewer"]["lane"], "planner.sol")
 
             # 2) dispatch roles resolve reviewer --cross-family-of terra --json
             buf2 = io.StringIO()
@@ -746,7 +747,7 @@ class PlanWorkflowAndExecutionE2ETests(unittest.TestCase):
                 )
             self.assertEqual(rc2, 0)
             rev_out = json.loads(buf2.getvalue())
-            self.assertEqual(rev_out["lane"], "sonnet")
+            self.assertEqual(rev_out["lane"], "planner.opus")
 
             # 3) dispatch plan --json --out ... (mocked LLM transport)
             plan_file = root / "cli_plan.json"

@@ -60,7 +60,7 @@ Route a work packet without running anything (`templates\packet.example.json` is
 py -3.11 -B -m dispatch --host hosta route --packet ..\templates\packet.example.json --dry-run --json
 ```
 
-Run files (a reviewed list of steps): `py -3.11 -B -m dispatch run check path\to\file.run.py`; examples are in `manager\tests\fixtures\runfiles\`.
+Run files (a reviewed list of steps a design model writes and runner models carry out): the whole loop, from a spec to a reviewed run, is in [docs/orchestration-quickstart.md](docs/orchestration-quickstart.md). The files in `manager\tests\fixtures\runfiles\` are test inputs with a `__PROJECT__` placeholder, not runnable examples.
 
 `manager\worker_hub.py` is the older direct launcher for CLI workers: `py -3.11 -B manager\worker_hub.py doctor` (see `manager\README.md`).
 

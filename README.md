@@ -16,10 +16,10 @@ Bring your own accounts: Claude Code, Codex (ChatGPT plan), Antigravity (Gemini)
 
 | Role | What it does | Examples |
 |---|---|---|
-| **Design** | Turns your request into a spec and a run file: ordered steps, each with one write scope and the names of the checks that prove it is done. Prompt: [`design_runfile.md`](manager/dispatch/prompts/design_runfile.md) | Gemini Neon, Claude Opus |
+| **Design** | Turns your request into a spec and a run file: ordered steps, each with one write scope and the names of the checks that prove it is done. Prompt: [`design_runfile.md`](manager/dispatch/prompts/design_runfile.md) | Gemini Neon, Claude Opus, GPT Sol |
 | **Orchestrate** | Runs an approved run file. It hands each step to a worker, runs that step's checks, nudges the same worker session when a check fails (4 times by default), and halts if the build or suite breaks | Claude Opus, Claude Sonnet |
 | **Run** | Does one step inside the project, within that step's scope | GPT Terra, Gemini Hydrogen, Claude Sonnet, a local model |
-| **Review** | Gives a second opinion on a diff from another model family | GPT Terra, Claude Sonnet |
+| **Review** | Gives a second opinion on a diff from another model family | GPT Sol, Claude Opus, Gemini Neon |
 
 What the Manager (`manager/`, Python) adds:
 
@@ -41,7 +41,7 @@ py -3.11 -B -m dispatch --host hosta roles show       # which lane is design, co
 py -3.11 -B -m dispatch --host hosta route --packet ..\templates\packet.example.json --dry-run
 ```
 
-The last command shows where a sample job would go without running anything. Run files: `dispatch plan --runfile` asks the design role for a spec and run file, and `dispatch run check | approve | start | status | stop` checks and runs one. Full steps, with the check after each one, are in [INSTALL.md](INSTALL.md); day-to-day use is in [USAGE.md](USAGE.md). An AI agent should start at [AGENTS.md](AGENTS.md).
+The last command shows where a sample job would go without running anything. Run files: `dispatch plan --runfile` asks the design role for a spec and run file, and `dispatch run check | approve | start | status | stop` checks and runs one; [docs/orchestration-quickstart.md](docs/orchestration-quickstart.md) walks through a real run end to end. Full steps, with the check after each one, are in [INSTALL.md](INSTALL.md); day-to-day use is in [USAGE.md](USAGE.md). An AI agent should start at [AGENTS.md](AGENTS.md).
 
 ## Also included: Forth64 and a local-model agent
 

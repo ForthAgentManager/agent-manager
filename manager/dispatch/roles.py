@@ -28,7 +28,7 @@ DEFAULT_ROLES: dict[str, list[str]] = {
     "coordinator": ["sonnet", "opus"],
     "spec": ["opus", "neon-high", "sol"],
     "planner": ["opus", "neon-high", "sol"],
-    "reviewer": ["terra", "sonnet", "hydrogen-high"],
+    "reviewer": ["sol", "opus", "neon-high"],
     "prompt": ["sonnet", "sol", "hydrogen-high"],
 }
 

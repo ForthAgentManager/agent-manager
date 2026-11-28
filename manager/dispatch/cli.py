@@ -533,6 +533,8 @@ def _build_parser() -> argparse.ArgumentParser:
     plan_parser = top_sub.add_parser("plan", help="Run Plan mode (spec -> decompose -> assignment table, 0 worker launches).", allow_abbrev=False)
     add_pool_paths(plan_parser)
     plan_parser.add_argument("--prompt", default="", help="User prompt / task goal for spec and decomposition.")
+    plan_parser.add_argument("--prompt-file", type=Path, default=None,
+                             help="Read the prompt (for example a short spec) from this UTF-8 file instead of --prompt.")
     plan_parser.add_argument("--runfile", action="store_true", help="Generate a spec and validated run file.")
     plan_parser.add_argument("--name", default=None, help="Base name for generated spec and run file.")
     plan_parser.add_argument("--out-dir", type=Path, default=Path('.'), help="Directory for generated files.")
@@ -1747,7 +1749,7 @@ def _cmd_plan_runfile(args: argparse.Namespace) -> int:
     from .projects import _find_project_index
 
     if not args.prompt.strip() or not args.name or not re.fullmatch(r"[A-Za-z0-9._-]+", args.name) or args.name in (".", ".."):
-        print("plan --runfile requires --prompt and a valid --name", file=sys.stderr)
+        print("plan --runfile requires --prompt (or --prompt-file) and a valid --name", file=sys.stderr)
         return 2
     if not args.workspace and not args.project:
         print("plan --runfile requires --workspace or --project", file=sys.stderr)
@@ -1794,6 +1796,15 @@ def _cmd_plan_runfile(args: argparse.Namespace) -> int:
 
 
 def _cmd_plan(args: argparse.Namespace) -> int:
+    if args.prompt_file is not None:
+        if args.prompt.strip():
+            print("Use either --prompt or --prompt-file, not both", file=sys.stderr)
+            return 2
+        try:
+            args.prompt = args.prompt_file.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeError) as exc:
+            print(f"Cannot read prompt file {args.prompt_file}: {exc}", file=sys.stderr)
+            return 6
     if args.runfile:
         return _cmd_plan_runfile(args)
     spec_data = None

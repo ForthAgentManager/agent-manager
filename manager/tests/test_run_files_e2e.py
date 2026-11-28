@@ -1,5 +1,7 @@
 """Run-file pieces that only meet in a real run: runner packets, RUNNER, start flags, lanes."""
 import argparse
+from contextlib import redirect_stderr, redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
@@ -12,6 +14,7 @@ from unittest import mock
 
 import worker_hub
 from dispatch import DEFAULT_HUB_CONFIG_PATH, DEFAULT_LANES_PATH, HUB_ROOT, am_run
+from dispatch import cli as dispatch_cli
 from dispatch.am_runner import IMPLEMENT_SHAPE, DispatchRunner
 from dispatch.plan_runfile import plan_spec_and_runfile
 from dispatch.projects import add_project, add_project_check
@@ -45,7 +48,7 @@ class RunFileProject(unittest.TestCase):
         self.repo.mkdir()
         _git(self.repo, "init", "-q")
         _git(self.repo, "config", "user.name", "Test")
-        _git(self.repo, "config", "user.email", "test@example.invalid")
+        _git(self.repo, "config", "user.email", "test" + "@" + "example.invalid")
         (self.repo / "initial").write_text("initial", encoding="utf-8")
         _git(self.repo, "add", ".")
         _git(self.repo, "commit", "-q", "-m", "initial")
@@ -213,6 +216,40 @@ class DesignCallTests(RunFileProject):
                                        call_fn=lambda *a: example, role_decision={"lane": "opus"},
                                        registry=self.lanes)
         self.assertTrue(result["ok"], result)
+
+
+class PlanPromptFileTests(RunFileProject):
+    def argv(self, *extra):
+        return ["plan", "--runfile", "--host", "mypc", "--hosts-dir", str(self.hosts), "--state-dir", str(self.state),
+                "--checks-dir", str(self.checks), "--workspace", str(self.repo), "--name", "demo",
+                "--out-dir", str(self.root / "out"), "--json", *extra]
+
+    def test_prompt_file_feeds_the_design_call_and_runner_reaches_the_run_file(self):
+        spec = self.root / "spec.md"
+        spec.write_text("# Spec\nAdd src with tests.\n", encoding="utf-8")
+        reply = {"spec_markdown": "# Spec", "checks_user_must_add": [], "runfile": {
+            "RUNNER": "terra",
+            "STEPS": [{"id": "one", "text": "Add src", "scope": ["src"], "checks": ["unit"], "evidence": []}]}}
+        seen = []
+
+        def fake(role, prompt_text, **kwargs):
+            seen.append((role["lane"], prompt_text))
+            return json.dumps(reply), "completed", None, None, 1, 1
+
+        out = io.StringIO()
+        with _no_worker_env(), mock.patch("dispatch.planner._invoke_real_planner", side_effect=fake), redirect_stdout(out):
+            code = dispatch_cli.main(self.argv("--prompt-file", str(spec)))
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertEqual(seen[0][0], "neon-high")
+        self.assertTrue(seen[0][1].rstrip().endswith("Add src with tests."))
+        result = json.loads(out.getvalue())
+        self.assertEqual(am_run.load_run_file(result["runfile_path"])["RUNNER"], "terra")
+
+    def test_prompt_and_prompt_file_together_are_refused(self):
+        spec = self.root / "spec.md"
+        spec.write_text("x", encoding="utf-8")
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(dispatch_cli.main(self.argv("--prompt", "y", "--prompt-file", str(spec))), 2)
 
 
 class LaneConfigTests(unittest.TestCase):

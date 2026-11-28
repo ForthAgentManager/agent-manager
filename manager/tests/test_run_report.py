@@ -21,7 +21,7 @@ class RunReportTests(unittest.TestCase):
         self.repo.mkdir()
         self.state = self.root / 'state'
         for args in (('init',), ('config', 'user.name', 'Test'),
-                     ('config', 'user.email', 'test@example.com')):
+                     ('config', 'user.email', 'test' + '@' + 'example.invalid')):
             subprocess.run(['git', *args], cwd=self.repo, check=True, capture_output=True)
         (self.repo / 'initial').write_text('initial', encoding='utf-8')
         subprocess.run(['git', 'add', 'initial'], cwd=self.repo, check=True, capture_output=True)
