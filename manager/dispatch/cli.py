@@ -108,6 +108,17 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     top_sub = parser.add_subparsers(dest="group", required=True)
 
+    index_parser = top_sub.add_parser("index", help="Index tracked Python and Forth sources offline.")
+    index_sub = index_parser.add_subparsers(dest="action", required=True)
+    for action in ("build", "status", "find", "refs", "summary"):
+        command = index_sub.add_parser(action)
+        command.add_argument("--workspace", type=Path, default=Path.cwd(), help="Git workspace to index.")
+        command.add_argument("--state-dir", type=Path, default=None, help="Dispatcher state directory; defaults to manager/.dispatch.")
+        if action in ("find", "refs"):
+            command.add_argument("name")
+        if action == "summary":
+            command.add_argument("path", nargs="?", default=None, help="Optional relative source path.")
+
     reg_parser = top_sub.add_parser("registry", help="Validate, inspect, and render lanes.json.", allow_abbrev=False)
     reg_sub = reg_parser.add_subparsers(dest="action", required=True)
 
@@ -2024,6 +2035,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if args.group == "index":
+            from .code_index import query
+            state_dir = args.state_dir if args.state_dir is not None else HUB_ROOT / ".dispatch"
+            print(json.dumps(query(args.workspace, state_dir, args.action, getattr(args, "name", None) or getattr(args, "path", None)), indent=2))
+            return 0
         if args.group == "registry":
             if args.action == "check":
                 return _cmd_registry_check(args)

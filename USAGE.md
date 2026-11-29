@@ -60,6 +60,8 @@ Route a work packet without running anything (`templates\packet.example.json` is
 py -3.11 -B -m dispatch --host hosta route --packet ..\templates\packet.example.json --dry-run --json
 ```
 
+For deterministic source navigation, use `py -3.11 -B -m dispatch index build --workspace ..`, then `index find NAME`, `index refs NAME`, or `index summary` with the same `--workspace`. Each command refreshes tracked Python and Forth files, including local edits; it does not index untracked files. Results contain relative paths and lines. Forth reference resolution is lexical, so a reference with `resolved: false` may be a runtime primitive or dynamically defined word. The workspace-specific SQLite database is under `manager/.dispatch/indexes` by default; pass `--state-dir` to place it under a different dispatcher state directory. Parse errors appear in `index status`.
+
 Run files (a reviewed list of steps a design model writes and runner models carry out): the whole loop, from a spec to a reviewed run, is in [docs/orchestration-quickstart.md](docs/orchestration-quickstart.md). The files in `manager\tests\fixtures\runfiles\` are test inputs with a `__PROJECT__` placeholder, not runnable examples.
 
 `manager\worker_hub.py` is the older direct launcher for CLI workers: `py -3.11 -B manager\worker_hub.py doctor` (see `manager\README.md`).
