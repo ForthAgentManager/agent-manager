@@ -265,8 +265,9 @@ agent-last-status$ s" recursion_guard" ag-contains? and
 0 0 s" WORKER_HUB_JOB" ag-setenv
 0 0 s" AGENT_DISPATCH_MOCK_CASE" ag-setenv
 
-\ T7.12-T7.13: real worker-hub submit_packet schema + shape-19 escalation E2E
+\ T7.12-T7.13: real worker-hub submit_packet schema + explicit mocked lane E2E
 s" agt_disp_e2e" agent-job-id!
+s" jobs\agt_disp_e2e\agent_candidate.f" ag-delete-file drop
 s" py -3.11 -B .\agent_dispatch_hub_e2e.py" agent-dispatch-cmd!
 s" agt-double" agent-forth-name!  s" ( n -- 2n )" agent-forth-effect!
 s" define agt-double" s" 6 agt-double 12 assert=" agent-run-with-tests
