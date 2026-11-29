@@ -43,7 +43,7 @@ py -3.11 -B -m dispatch selftest
 py -3.11 -B -m dispatch registry check
 ```
 
-Expected: `Selftest (...): OK` and `Registry OK: 19 lanes, 22 routes, 2 hosts validated.`
+Expected: `Selftest (...): OK` and `Registry OK: 15 lanes, 22 routes, 2 hosts validated.`
 
 The dispatcher picks a host profile by your `COMPUTERNAME`. A machine that matches none fails with `Cannot match COMPUTERNAME=...`. Either pass the shipped example profile, or add your own:
 
@@ -66,6 +66,6 @@ Run files (a reviewed list of steps a design model writes and runner models carr
 
 `manager\worker_hub.py` is the older direct launcher for CLI workers: `py -3.11 -B manager\worker_hub.py doctor` (see `manager\README.md`).
 
-## 5. Prompt window (optional, `scripts\`)
+## 5. Migrating older configurations
 
-`scripts\forth_prompt.py` and `forth-prompt.ps1` send one prompt through an external LocalScout checkout (`FORTH_AGENT_LOCALSCOUT_ROOT`). LocalScout is not part of this repository, so these scripts do nothing useful without it.
+Remove `localscout` from old host `launchers` and remove `localscout_root`. Remove LocalScout lanes and their route entries from custom lane configurations. A legacy LocalScout route now hands back with a migration message instead of activating a fallback. Use `forth.exe agent` for the local Forth workflow, or explicitly configure an enabled Manager lane. Historical LocalScout ledger imports remain readable.

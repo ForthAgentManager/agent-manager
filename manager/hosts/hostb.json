@@ -9,7 +9,6 @@
   "launchers": [
     "hub"
   ],
-  "localscout_root": null,
   "vibe_root": null,
   "peer_ledgers": []
 }

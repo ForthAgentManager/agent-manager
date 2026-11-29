@@ -325,7 +325,7 @@ class PhaseP4EndToEndTests(unittest.TestCase):
             self.assertEqual(res2["decision"]["considered"][0]["status"], "rejected")
             self.assertIn("paused:", res2["decision"]["considered"][0]["reason"])
 
-    def test_localscout_self_verifying_not_accepted_escalates_in_same_submit(self) -> None:
+    def test_default_forth_route_hands_back_without_calling_providers(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             env = self._setup_env(tmp)
             kw = dict(self._base_kwargs(env))
@@ -368,10 +368,9 @@ class PhaseP4EndToEndTests(unittest.TestCase):
                 hub_command_override=fake_hub,
                 **kw,
             )
-            self.assertEqual(code, 0, msg=res)
-            self.assertEqual(calls[0], "local.forth")
-            self.assertIn("terra", calls[1])
-            self.assertEqual(res["lane"], "terra")
+            self.assertEqual(code, 5, msg=res)
+            self.assertEqual(res["action"], "handback_to_coordinator")
+            self.assertEqual(calls, [])
 
     def test_mid_job_quota_untouched_escalates_vs_dirty_hands_back(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

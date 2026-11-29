@@ -11,6 +11,13 @@ import sqlite3
 import subprocess
 
 
+def current_workspace() -> Path:
+    result = subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True, check=False)
+    if result.returncode:
+        raise ValueError('Run from a Git workspace or pass --workspace')
+    return Path(result.stdout.strip())
+
+
 def database_path(workspace: Path, state_dir: Path) -> Path:
     identity = os.path.normcase(str(workspace.resolve()))
     return state_dir / "indexes" / (hashlib.sha256(identity.encode()).hexdigest() + ".sqlite3")
@@ -129,9 +136,12 @@ def query(workspace: Path, state_dir: Path, action: str, term: str | None = None
             rows = conn.execute(f'SELECT * FROM {table} WHERE lower(name) = lower(?) ORDER BY path, line', (term,)).fetchall()
             result = [dict(row) for row in rows]
             if action == 'refs':
-                resolved = conn.execute('SELECT 1 FROM definitions WHERE lower(name) = lower(?) LIMIT 1', (term,)).fetchone() is not None
                 for row in result:
-                    row['resolved'] = resolved
+                    if Path(row['path']).suffix.lower() == '.py':
+                        found = conn.execute("SELECT 1 FROM definitions WHERE path LIKE '%.py' AND name = ? LIMIT 1", (row['name'],)).fetchone()
+                    else:
+                        found = conn.execute("SELECT 1 FROM definitions WHERE path NOT LIKE '%.py' AND lower(name) = lower(?) LIMIT 1", (row['name'],)).fetchone()
+                    row['resolved'] = found is not None
             return result
         if action == 'summary':
             rows = conn.execute('SELECT path, error FROM files WHERE (? IS NULL OR path = ?) ORDER BY path', (term, term)).fetchall()

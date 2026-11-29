@@ -8,10 +8,8 @@
   "hub_root": ".",
   "launchers": [
     "hub",
-    "localscout",
     "vibe"
   ],
-  "localscout_root": null,
   "vibe_root": null,
   "peer_ledgers": []
 }

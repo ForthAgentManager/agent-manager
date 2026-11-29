@@ -1,7 +1,7 @@
 import subprocess
 from pathlib import Path
 
-from dispatch.code_index import database_path, query, scan_forth
+from dispatch.code_index import current_workspace, database_path, query, scan_forth
 
 
 def repo(path: Path):
@@ -33,6 +33,7 @@ def test_refresh_duplicates_and_workspace_isolation(tmp_path):
     (first / 'a.py').write_text('def same():\n    return same()\n', encoding='utf8')
     (first / 'b.py').write_text('def same():\n    pass\n', encoding='utf8')
     (second / 'only.f').write_text(': other missing ;\n', encoding='utf8')
+    (second / 'python.py').write_text('def missing(): pass\n', encoding='utf8')
     track(first)
     track(second)
     assert [(r['path'], r['line']) for r in query(first, state, 'find', 'same')] == [('a.py', 1), ('b.py', 1)]
@@ -55,3 +56,11 @@ def test_summary_reports_dependencies(tmp_path):
     track(workspace)
     summaries = query(workspace, tmp_path / 'state', 'summary')
     assert [(s['path'], s['dependencies'][0]['target']) for s in summaries] == [('app.f', 'lib.f'), ('app.py', 'package')]
+
+
+def test_default_workspace_is_git_root(tmp_path, monkeypatch):
+    workspace = repo(tmp_path / 'work')
+    child = workspace / 'subdir'
+    child.mkdir()
+    monkeypatch.chdir(child)
+    assert current_workspace().resolve() == workspace.resolve()

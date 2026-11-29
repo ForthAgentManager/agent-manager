@@ -5,10 +5,6 @@
 
 | Lane | Pool | State | Launcher | Hosts | Model | Modes | Max Conc | Timeout (s) |
 |---|---|---|---|---|---|---|---|---|
-| `local.compress` | local | paused (no_cli) | localscout | all | moe | compress, extract, analyze | 1 | 600 |
-| `local.plan` | local | paused (no_cli) | localscout | all | moe | analyze, plan | 1 | 600 |
-| `local.review` | local | paused (no_cli) | localscout | all | moe | review | 1 | 600 |
-| `local.forth` | local | active | localscout | all | q14 | forth_define | 1 | 600 |
 | `luna` | chatgpt | active | hub | all | gpt-6-luna, effort=high | compress, extract, analyze, review, patch, implement | 2 | 900 |
 | `terra-medium` | chatgpt | active | hub | all | gpt-6.1-terra, effort=medium | analyze, review, patch, implement | 2 | 1200 |
 | `terra` | chatgpt | active | hub | all | gpt-6.1-terra, effort=high | analyze, review, patch, implement, forth_define | 2 | 1800 |

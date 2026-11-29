@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 import subprocess
@@ -62,8 +63,10 @@ class RendererTests(unittest.TestCase):
             self.assertIn(f"`{lane_id}`", agents_md)
             self.assertIn(f"`{lane_id}`", routing_md)
 
-        # Paused reason & locked model appear visibly
-        self.assertIn("paused (no_cli)", claude_md)
+        # A paused reason and the locked model appear visibly.
+        paused = copy.deepcopy(self.lanes_data)
+        paused["lanes"]["luna"].update(state="paused", paused_reason="no_cli")
+        self.assertIn("paused (no_cli)", render_all(paused)["claude_lanes.md"])
         self.assertIn("gemini-4-hydrogen-high, locked", claude_md)
 
         # Every route shape 1..22 and its exact lane order must appear in routing_md, agents_md, and JSON matrix

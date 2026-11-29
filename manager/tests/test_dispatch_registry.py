@@ -59,10 +59,6 @@ class RegistryTests(unittest.TestCase):
 
         lanes = res.lanes_data["lanes"]
         expected_lanes = {
-            "local.compress",
-            "local.plan",
-            "local.review",
-            "local.forth",
             "luna",
             "terra-medium",
             "terra",
@@ -82,12 +78,6 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(set(lanes), expected_lanes)
 
         # Spec Section 1 & 4 key lane invariants
-        self.assertEqual(lanes["local.compress"]["state"], "paused")
-        self.assertEqual(lanes["local.compress"]["paused_reason"], "no_cli")
-        self.assertEqual(lanes["local.plan"]["paused_reason"], "no_cli")
-        self.assertEqual(lanes["local.review"]["paused_reason"], "no_cli")
-        self.assertEqual(lanes["local.forth"]["model"], "q14")
-        self.assertTrue(lanes["local.forth"]["self_verifying"])
         self.assertTrue(lanes["hydrogen-high"]["model_locked"])
         self.assertEqual(lanes["hydrogen-high"]["expect_model"], "gemini-4-hydrogen-high")
 
@@ -100,11 +90,11 @@ class RegistryTests(unittest.TestCase):
 
         self.assertEqual(route_ids(1), ["deterministic"])
         self.assertEqual(route_ids(2), ["deterministic"])
-        self.assertEqual(route_ids(3), ["local.compress", "luna"])
-        self.assertEqual(route_ids(4), ["luna", "local.compress", "mistral.extract", "coordinator"])
-        self.assertEqual(route_ids(5), ["local.plan", "terra-medium"])
+        self.assertEqual(route_ids(3), ["luna"])
+        self.assertEqual(route_ids(4), ["luna", "mistral.extract", "coordinator"])
+        self.assertEqual(route_ids(5), ["terra-medium"])
         self.assertEqual(route_ids(6), ["terra-medium", "hydrogen-high", "mistral.analyze", "coordinator"])
-        self.assertEqual(route_ids(7), ["local.review", "terra-medium"])
+        self.assertEqual(route_ids(7), ["terra-medium"])
         self.assertEqual(route_ids(8), ["terra", "hydrogen-high", "mistral.review", "coordinator"])
         self.assertEqual(route_ids(9), ["terra-xhigh", "coordinator"])
         self.assertEqual(route_ids(10), ["terra", "hydrogen-high"])
@@ -116,7 +106,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(route_ids(16), ["terra", "sonnet"])
         self.assertEqual(route_ids(17), ["terra", "sonnet"])
         self.assertEqual(route_ids(18), ["terra", "sonnet"])
-        self.assertEqual(route_ids(19), ["local.forth", "terra", "sonnet"])
+        self.assertEqual(route_ids(19), ["coordinator"])
         self.assertEqual(routes_by_shape[19]["requires"], ["acceptance_cases"])
         self.assertEqual(route_ids(20), ["coordinator"])
         self.assertEqual(route_ids(21), ["coordinator"])
@@ -142,7 +132,7 @@ class RegistryTests(unittest.TestCase):
 
         hosta = resolve_host(host_override="hosta")
         self.assertEqual(hosta["name"], "hosta")
-        self.assertEqual(hosta["launchers"], ["hub", "localscout", "vibe"])
+        self.assertEqual(hosta["launchers"], ["hub", "vibe"])
 
         with self.assertRaises(ValueError):
             resolve_host(host_override="unknown-box")
@@ -202,8 +192,8 @@ class RegistryTests(unittest.TestCase):
 
         # invalid_route_terminal (ending in hosta-only lane, experimental gated lane, or deterministic in multi-lane route)
         def host_only_terminal(d):
-            d["lanes"]["local.forth"]["hosts"] = ["hosta"]
-            d["routes"][18].update({"lanes": ["terra", "local.forth"]})
+            d["lanes"]["sonnet"]["hosts"] = ["hosta"]
+            d["routes"][18].update({"lanes": ["terra", "sonnet"]})
 
         res = self._validate_mutated(host_only_terminal)
         self.assertIn("invalid_route_terminal", {e.code for e in res.errors})
@@ -213,11 +203,11 @@ class RegistryTests(unittest.TestCase):
         )
         self.assertIn("invalid_route_terminal", {e.code for e in res.errors})
 
-        res = self._validate_mutated(lambda d: d["routes"][2].update({"lanes": ["local.compress", "deterministic"]}))
+        res = self._validate_mutated(lambda d: d["routes"][2].update({"lanes": ["luna", "deterministic"]}))
         self.assertIn("invalid_route_terminal", {e.code for e in res.errors})
 
         # paused_without_reason
-        res = self._validate_mutated(lambda d: d["lanes"]["local.review"].pop("paused_reason"))
+        res = self._validate_mutated(lambda d: d["lanes"]["luna"].update({"state": "paused"}))
         self.assertIn("paused_without_reason", {e.code for e in res.errors})
 
         # experimental_without_allowed_modes (missing and out-of-modes)
@@ -230,7 +220,7 @@ class RegistryTests(unittest.TestCase):
         self.assertIn("experimental_without_allowed_modes", {e.code for e in res.errors})
 
         # unknown_lane_host
-        res = self._validate_mutated(lambda d: d["lanes"]["local.forth"].update({"hosts": ["mars"]}))
+        res = self._validate_mutated(lambda d: d["lanes"]["luna"].update({"hosts": ["mars"]}))
         self.assertIn("unknown_lane_host", {e.code for e in res.errors})
 
         # unknown_requires_field
@@ -303,7 +293,7 @@ class RegistryTests(unittest.TestCase):
         show_data = json.loads(show_proc.stdout)
         self.assertEqual(show_data["host"], "hosta")
         by_lane = {item["lane"]: item for item in show_data["lanes"]}
-        self.assertTrue(by_lane["local.forth"]["available_on_host"])
+        self.assertNotIn("local.forth", by_lane)
 
 
 if __name__ == "__main__":

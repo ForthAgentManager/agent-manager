@@ -605,7 +605,7 @@ def run_selftest(
             if host_cfg is None:
                 host_cfg = {
                     "name": host_override or "standalone",
-                    "launchers": ["hub", "localscout", "vibe"],
+                    "launchers": ["hub", "vibe"],
                 }
 
             synthetic_pools = {

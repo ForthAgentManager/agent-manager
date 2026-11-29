@@ -288,7 +288,7 @@ class UserLanesTests(unittest.TestCase):
         overlay_forth["route_edits"] = [
             {
                 "shape": 19,
-                "lanes": ["local.forth", "online.deepseek", "terra", "sonnet"],
+                "lanes": ["online.deepseek", "coordinator"],
             }
         ]
         res = self._validate_with_overlay(overlay_forth)
@@ -384,10 +384,10 @@ class UserLanesTests(unittest.TestCase):
         # Ineligible for luna: 1/2 deterministic, 5 plan, 19 forth_define/local.forth, 20-22 coordinator
         for untouched in (1, 2, 5, 19, 20, 21, 22):
             self.assertEqual(luna_routes[untouched]["lanes"], shipped_routes[untouched]["lanes"])
-        # Shape 3 moves luna to head and preserves terminal guarantee with coordinator
+        # Shape 3 already starts with luna.
         self.assertEqual(
             [normalize_route_entry(e)[0] for e in luna_routes[3]["lanes"]],
-            ["luna", "local.compress", "coordinator"],
+            ["luna"],
         )
         # Shape 4 already starts with luna
         self.assertEqual(luna_routes[4]["lanes"], shipped_routes[4]["lanes"])
@@ -474,7 +474,7 @@ class UserLanesTests(unittest.TestCase):
             broken_path = tmp_dir / "broken.user.json"
             broken = _valid_user_overlay()
             broken["provider_meta"]["online.deepseek"]["api_key"] = "sk-secret"
-            broken["route_edits"] = [{"shape": 19, "lanes": ["local.forth", "online.deepseek", "terra", "sonnet"]}]
+            broken["route_edits"] = [{"shape": 19, "lanes": ["online.deepseek", "coordinator"]}]
             broken_path.write_text(json.dumps(broken, indent=2), encoding="utf-8")
 
             bad_proc = subprocess.run(

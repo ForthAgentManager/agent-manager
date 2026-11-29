@@ -15,10 +15,6 @@
 
 | Lane | Pool | State | Launcher | Hosts | Model | Modes | Max Conc | Timeout (s) |
 |---|---|---|---|---|---|---|---|---|
-| `local.compress` | local | paused (no_cli) | localscout | all | moe | compress, extract, analyze | 1 | 600 |
-| `local.plan` | local | paused (no_cli) | localscout | all | moe | analyze, plan | 1 | 600 |
-| `local.review` | local | paused (no_cli) | localscout | all | moe | review | 1 | 600 |
-| `local.forth` | local | active | localscout | all | q14 | forth_define | 1 | 600 |
 | `luna` | chatgpt | active | hub | all | gpt-6-luna, effort=high | compress, extract, analyze, review, patch, implement | 2 | 900 |
 | `terra-medium` | chatgpt | active | hub | all | gpt-6.1-terra, effort=medium | analyze, review, patch, implement | 2 | 1200 |
 | `terra` | chatgpt | active | hub | all | gpt-6.1-terra, effort=high | analyze, review, patch, implement, forth_define | 2 | 1800 |
@@ -39,13 +35,13 @@
 
 | # | Task shape | Route (cheapest first) | Requires | Notes |
 |---|---|---|---|---|
-| 1 | exact search, listing, counting | `deterministic` | - | Never a model; use shell, rg, or LocalScout repo_grep / find_symbol |
-| 2 | reading a large source file | `deterministic` | - | No model involved; use LocalScout read_outline, then read_symbol |
-| 3 | compress logs/diffs | `local.compress` -> `luna` | - | Passed at 0.83; inputs over ~10k tokens go straight to luna |
-| 4 | narrow extraction or classification over named files | `luna` -> `local.compress` -> `mistral.extract` (gate: `bakeoff:M10`) -> `coordinator` | - | Cheap to verify; mistral.extract (devstral-small) gated on bakeoff:M10 |
-| 5 | repository triage (where is X, which files matter) | `local.plan` -> `terra-medium` | - | Passed at 1.00 (~26 s/case); pass outlines as evidence to terra-medium |
+| 1 | exact search, listing, counting | `deterministic` | - | Use shell, rg, or dispatch index find and refs |
+| 2 | reading a large source file | `deterministic` | - | Use dispatch index summary and read the relevant source |
+| 3 | compress logs/diffs | `luna` | - | Compress logs or diffs with an enabled lane |
+| 4 | narrow extraction or classification over named files | `luna` -> `mistral.extract` (gate: `bakeoff:M10`) -> `coordinator` | - | Cheap to verify; mistral.extract (devstral-small) gated on bakeoff:M10 |
+| 5 | repository triage (where is X, which files matter) | `terra-medium` | - | Use the index for deterministic source navigation |
 | 6 | bounded analysis across a few files | `terra-medium` -> `hydrogen-high` -> `mistral.analyze` (gate: `bakeoff:M10`) -> `coordinator` | - | mistral.analyze (mistral-medium-3.5) gated on bakeoff:M10 |
-| 7 | first look at 1 to 8 files for defects | `local.review` -> `terra-medium` | - | Passed at 0.70 recall with 1.3 false claims/file; findings are leads |
+| 7 | first look at 1 to 8 files for defects | `terra-medium` | - | Treat review findings as leads to verify |
 | 8 | review of a diff | `terra` -> `hydrogen-high` -> `mistral.review` (gate: `bakeoff:M10`) -> `coordinator` | - | Every diff over ~30 lines; prefer a second model family from implementer |
 | 9 | security, privacy, concurrency, state ordering | `terra-xhigh` -> `coordinator` | - | Named hard questions only; no max lane so escalates to coordinator |
 | 10 | patch proposal for named files | `terra` -> `hydrogen-high` | - | Read-only patch proposal |
@@ -57,8 +53,8 @@
 | 16 | assembler and Forth edits | `terra` -> `sonnet` | - | Pattern T7: build script as the named check |
 | 17 | VB.NET, C#, WinForms | `terra` -> `sonnet` | - | Use dotnet build as named check; sonnet for UI-heavy work; no VB test project for some modules |
 | 18 | C++ and JUCE | `terra` -> `sonnet` | - | Use cmake and ctest as named checks |
-| 19 | new Forth word | `local.forth` -> `terra` -> `sonnet` | `acceptance_cases` | local.forth (q14) with caller acceptance_cases -> terra -> sonnet |
-| 20 | long report and corpus jobs | `coordinator` | - | Hours-long LocalScout background jobs are not dispatched in v1 |
+| 19 | new Forth word | `coordinator` | `acceptance_cases` | Caller-supplied acceptance cases are required; use forth.exe agent or explicitly select an enabled lane |
+| 20 | long report and corpus jobs | `coordinator` | - | Long report and corpus jobs remain with the coordinator |
 | 21 | web research | `coordinator` | - | No worker lane has web access |
 | 22 | goals, architecture, conflicting requirements, final verification | `coordinator` | - | Never delegated |
 

@@ -219,6 +219,7 @@ class BenchSchemaAndTasksTests(unittest.TestCase):
 class BenchRunnerGuardrailsTests(unittest.TestCase):
     def setUp(self) -> None:
         self.registry = load_lanes()
+        self.registry["lanes"]["local.compress"] = {"pool": "local", "state": "active", "launcher": "ollama_chat", "family": "qwen", "modes": ["compress", "extract", "analyze"]}
         self.pools = default_pools_state(self.registry)
         # Keep non-dollar pools comfortably healthy so tests isolate one guardrail at a time.
         self.pools["anthropic"].update({"state": "ok", "pct_5h": 10.0, "pct_week": 10.0, "seen": "2026-11-14T14:55:00Z"})
@@ -472,6 +473,8 @@ class UsageChartAndCLITests(unittest.TestCase):
 
     def test_chart_evidence_fractions_failures_and_route_diff_proposal(self) -> None:
         registry = load_lanes()
+        registry["lanes"]["local.compress"] = {"pool": "local", "state": "active", "launcher": "ollama_chat", "family": "qwen", "modes": ["compress", "extract", "analyze"]}
+        registry["routes"][3]["lanes"].insert(1, "local.compress")
         events: list[dict] = []
         # Row 4 route order in lanes.json is ["luna", "local.compress", ...]
         # Give luna 3/5 bench pass (measured, 5 trials) with 1 reasoning + 1 incomplete + 1 real_work pass

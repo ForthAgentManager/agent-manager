@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added an offline, workspace-specific Python and Forth code index to the dispatcher.
+- Added optional local LoRA training, a small MIT-licensed Forth fixture, family-based held-out splits, and Forth64 base-versus-adapter evaluation. A synthetic tiny CPU run has been exercised offline; a 7B model and other hardware paths have not been measured.
+- Removed LocalScout from public defaults and setup detection. Legacy routes hand back with migration guidance; historical ledger import remains available. The Forth agent remains available through `forth.exe agent`.
+- Verification on Windows: Forth smoke and both mock suites passed; dispatcher self-test, registry check, rendered-table check, and Manager pytest (241 tests, 230 subtests) passed. The tracked-tree leak check reported only the shipped Forth binary. The optional synthetic training tests passed offline (2 tests).
+
 ## 0.1.0 (2026-11-26)
 
 First public package (Windows 10/11 x64):

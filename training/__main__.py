@@ -93,6 +93,8 @@ def train(args):
     if not base.is_dir():
         raise ValueError('Base must be an existing local model directory')
     out = output_path(args.output)
+    if out.is_relative_to(base) or base.is_relative_to(out):
+        raise ValueError('Base model and adapter output directories must not overlap')
     if out.exists() and any(out.iterdir()):
         raise ValueError('Training output directory must be empty')
     random.seed(args.seed)
@@ -212,8 +214,8 @@ def main():
     args = parser.parse_args()
     if hasattr(args, 'heldout_fraction') and not 0 < args.heldout_fraction < 1:
         parser.error('--heldout-fraction must be between 0 and 1')
-    if hasattr(args, 'epochs') and (args.epochs < 1 or args.rank < 1 or args.alpha < 1 or args.learning_rate <= 0 or args.max_length < 2):
-        parser.error('Training hyperparameters must be positive')
+    if hasattr(args, 'epochs') and (not args.revision.strip() or args.epochs < 1 or args.rank < 1 or args.alpha < 1 or args.learning_rate <= 0 or args.max_length < 2):
+        parser.error('Revision must be nonempty and training hyperparameters must be positive')
     try:
         args.run(args)
     except (ValueError, OSError) as exc:

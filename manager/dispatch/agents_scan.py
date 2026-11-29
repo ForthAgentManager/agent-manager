@@ -518,7 +518,7 @@ def probe_ollama(
             tags_payload = active_http(f"{base_url}/api/tags", http_timeout_s)
             raw_models = tags_payload.get("models")
             if isinstance(raw_models, list):
-                tag_usable_as = "both" if has_localscout else "thinking_model"
+                tag_usable_as = "thinking_model"
                 for item in raw_models:
                     if not isinstance(item, dict):
                         continue
@@ -553,7 +553,7 @@ def probe_ollama(
         "server_version": server_version,
         "version": server_version or client_version,
         "version_output": version_output,
-        "usable_as": "both" if has_localscout else "thinking_model",
+        "usable_as": "thinking_model",
         "endpoint": base_url,
         "tags": tags,
         "rejected_shims": list(disc.rejected_shims),
@@ -569,21 +569,7 @@ def _detect_local_roots(
     localscout_root_override: str | Path | None = None,
     vibe_root_override: str | Path | None = None,
 ) -> tuple[str | None, str | None]:
-    """Detect LocalScout and vibe-worker directories on disk without hardcoding user names."""
-    ls_root: str | None = None
-    if localscout_root_override is not None:
-        cand = Path(localscout_root_override)
-        if cand.is_dir():
-            ls_root = str(cand)
-    else:
-        for cand in (
-            Path(state_root) / "LocalScout",
-            hub_root.parent.parent / "LocalScout",
-            hub_root.parent / "LocalScout",
-        ):
-            if cand.is_dir() and ((cand / "localscout_cli.py").is_file() or (cand / "scout_runtime").is_dir()):
-                ls_root = str(cand)
-                break
+    """Detect a standalone vibe-worker; LocalScout is no longer auto-detected."""
 
     vb_root: str | None = None
     if vibe_root_override is not None:
@@ -592,15 +578,13 @@ def _detect_local_roots(
             vb_root = str(cand)
     else:
         vibe_candidates: list[Path] = []
-        if ls_root is not None:
-            vibe_candidates.append(Path(ls_root) / "integrations" / "vibe-worker")
         vibe_candidates.append(Path(state_root) / "vibe-worker")
         for cand in vibe_candidates:
             if cand.is_dir() and (cand / "vibe_worker").is_dir():
                 vb_root = str(cand)
                 break
 
-    return ls_root, vb_root
+    return None, vb_root
 
 
 def _load_json_optional(path: Path | None) -> dict[str, Any]:
@@ -925,14 +909,12 @@ def build_host_config(
         )
     )
 
-    localscout_root = scan_result.get("localscout_root")
+    localscout_root = None
     vibe_root = scan_result.get("vibe_root")
     vibe_agent = (scan_result.get("agents") or {}).get("vibe") or {}
     vibe_installed = bool(vibe_agent.get("installed"))
 
     launchers: list[str] = ["hub"]
-    if localscout_root:
-        launchers.append("localscout")
     if vibe_root and vibe_installed:
         launchers.append("vibe")
 

@@ -270,7 +270,7 @@ class AgentsScanTests(unittest.TestCase):
                     "family": "qwen2",
                     "quantisation": "Q4_K_M",
                     "parameter_size": "14.8B",
-                    "usable_as": "both",
+                    "usable_as": "thinking_model",
                 },
             )
             self.assertEqual(running["tags"][1]["family"], "qwen3moe")
@@ -429,10 +429,9 @@ class AgentsScanTests(unittest.TestCase):
                 self.assertFalse(lanes[m_lane]["available_on_host"])
                 self.assertEqual(lanes[m_lane]["status"], "not_on_host")
 
-            # Missing localscout -> local.* marked not_on_host
+            # LocalScout lanes are absent from the public defaults.
             for l_lane in ("local.compress", "local.plan", "local.review", "local.forth"):
-                self.assertFalse(lanes[l_lane]["available_on_host"])
-                self.assertEqual(lanes[l_lane]["status"], "not_on_host")
+                self.assertNotIn(l_lane, lanes)
 
             # Present codex and agy -> available
             for ok_lane in ("luna", "terra-medium", "terra", "terra-xhigh", "hydrogen-high"):

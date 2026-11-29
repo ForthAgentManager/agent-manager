@@ -112,7 +112,7 @@ def _build_parser() -> argparse.ArgumentParser:
     index_sub = index_parser.add_subparsers(dest="action", required=True)
     for action in ("build", "status", "find", "refs", "summary"):
         command = index_sub.add_parser(action)
-        command.add_argument("--workspace", type=Path, default=Path.cwd(), help="Git workspace to index.")
+        command.add_argument("--workspace", type=Path, default=None, help="Git workspace to index (defaults to the current Git root).")
         command.add_argument("--state-dir", type=Path, default=None, help="Dispatcher state directory; defaults to manager/.dispatch.")
         if action in ("find", "refs"):
             command.add_argument("name")
@@ -2036,9 +2036,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         if args.group == "index":
-            from .code_index import query
+            from .code_index import current_workspace, query
             state_dir = args.state_dir if args.state_dir is not None else HUB_ROOT / ".dispatch"
-            print(json.dumps(query(args.workspace, state_dir, args.action, getattr(args, "name", None) or getattr(args, "path", None)), indent=2))
+            workspace = args.workspace if args.workspace is not None else current_workspace()
+            print(json.dumps(query(workspace, state_dir, args.action, getattr(args, "name", None) or getattr(args, "path", None)), indent=2))
             return 0
         if args.group == "registry":
             if args.action == "check":

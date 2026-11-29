@@ -2,56 +2,6 @@
   "schema": "dispatch.rendered.worker_registry.v1",
   "source_schema": "dispatch.lanes.v1",
   "lanes": {
-    "local.compress": {
-      "pool": "local",
-      "state": "paused",
-      "paused_reason": "no_cli",
-      "launcher": "localscout",
-      "family": "qwen",
-      "modes": [
-        "compress",
-        "extract",
-        "analyze"
-      ],
-      "hosts": "all",
-      "model": "moe"
-    },
-    "local.plan": {
-      "pool": "local",
-      "state": "paused",
-      "paused_reason": "no_cli",
-      "launcher": "localscout",
-      "family": "qwen",
-      "modes": [
-        "analyze",
-        "plan"
-      ],
-      "hosts": "all",
-      "model": "moe"
-    },
-    "local.review": {
-      "pool": "local",
-      "state": "paused",
-      "paused_reason": "no_cli",
-      "launcher": "localscout",
-      "family": "qwen",
-      "modes": [
-        "review"
-      ],
-      "hosts": "all",
-      "model": "moe"
-    },
-    "local.forth": {
-      "pool": "local",
-      "state": "active",
-      "launcher": "localscout",
-      "family": "qwen",
-      "modes": [
-        "forth_define"
-      ],
-      "hosts": "all",
-      "model": "q14"
-    },
     "luna": {
       "pool": "chatgpt",
       "state": "active",
@@ -233,7 +183,7 @@
     },
     "deterministic": {
       "pseudo": "reject",
-      "message": "no model: use shell/rg or LocalScout read tools"
+      "message": "no model: use shell, rg, or dispatch index"
     }
   },
   "routing": {
@@ -250,7 +200,7 @@
           }
         ],
         "requires": [],
-        "notes": "Never a model; use shell, rg, or LocalScout repo_grep / find_symbol"
+        "notes": "Use shell, rg, or dispatch index find and refs"
       },
       {
         "shape": 2,
@@ -263,41 +213,32 @@
           }
         ],
         "requires": [],
-        "notes": "No model involved; use LocalScout read_outline, then read_symbol"
+        "notes": "Use dispatch index summary and read the relevant source"
       },
       {
         "shape": 3,
         "task_type": "compress logs/diffs",
-        "primary": "local.compress",
-        "fallback": [
-          "luna"
-        ],
+        "primary": "luna",
+        "fallback": [],
         "route": [
-          {
-            "lane": "local.compress"
-          },
           {
             "lane": "luna"
           }
         ],
         "requires": [],
-        "notes": "Passed at 0.83; inputs over ~10k tokens go straight to luna"
+        "notes": "Compress logs or diffs with an enabled lane"
       },
       {
         "shape": 4,
         "task_type": "narrow extraction or classification over named files",
         "primary": "luna",
         "fallback": [
-          "local.compress",
           "mistral.extract",
           "coordinator"
         ],
         "route": [
           {
             "lane": "luna"
-          },
-          {
-            "lane": "local.compress"
           },
           {
             "lane": "mistral.extract",
@@ -313,20 +254,15 @@
       {
         "shape": 5,
         "task_type": "repository triage (where is X, which files matter)",
-        "primary": "local.plan",
-        "fallback": [
-          "terra-medium"
-        ],
+        "primary": "terra-medium",
+        "fallback": [],
         "route": [
-          {
-            "lane": "local.plan"
-          },
           {
             "lane": "terra-medium"
           }
         ],
         "requires": [],
-        "notes": "Passed at 1.00 (~26 s/case); pass outlines as evidence to terra-medium"
+        "notes": "Use the index for deterministic source navigation"
       },
       {
         "shape": 6,
@@ -358,20 +294,15 @@
       {
         "shape": 7,
         "task_type": "first look at 1 to 8 files for defects",
-        "primary": "local.review",
-        "fallback": [
-          "terra-medium"
-        ],
+        "primary": "terra-medium",
+        "fallback": [],
         "route": [
-          {
-            "lane": "local.review"
-          },
           {
             "lane": "terra-medium"
           }
         ],
         "requires": [],
-        "notes": "Passed at 0.70 recall with 1.3 false claims/file; findings are leads"
+        "notes": "Treat review findings as leads to verify"
       },
       {
         "shape": 8,
@@ -587,26 +518,17 @@
       {
         "shape": 19,
         "task_type": "new Forth word",
-        "primary": "local.forth",
-        "fallback": [
-          "terra",
-          "sonnet"
-        ],
+        "primary": "coordinator",
+        "fallback": [],
         "route": [
           {
-            "lane": "local.forth"
-          },
-          {
-            "lane": "terra"
-          },
-          {
-            "lane": "sonnet"
+            "lane": "coordinator"
           }
         ],
         "requires": [
           "acceptance_cases"
         ],
-        "notes": "local.forth (q14) with caller acceptance_cases -> terra -> sonnet"
+        "notes": "Caller-supplied acceptance cases are required; use forth.exe agent or explicitly select an enabled lane"
       },
       {
         "shape": 20,
@@ -619,7 +541,7 @@
           }
         ],
         "requires": [],
-        "notes": "Hours-long LocalScout background jobs are not dispatched in v1"
+        "notes": "Long report and corpus jobs remain with the coordinator"
       },
       {
         "shape": 21,
