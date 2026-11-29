@@ -84,24 +84,18 @@ class RouteTableTests(unittest.TestCase):
 
     def test_table_all_22_shapes_default_and_host_routing(self):
         """Every skills-table shape 1..22 routes deterministically on both HostB and HostA."""
-        # Unpause local.* in a cloned registry for HostA shape checks where local is first choice.
-        hosta_unpaused = copy.deepcopy(self.registry)
-        for lid in ("local.compress", "local.plan", "local.review"):
-            hosta_unpaused["lanes"][lid]["state"] = "active"
-            hosta_unpaused["lanes"][lid].pop("paused_reason", None)
-
         cases = [
             # (shape, mode, extra, host_key, registry_override, gates, expected_action, expected_chosen)
             (1, "analyze", {}, "hostb", None, (), "reject", None),
             (2, "analyze", {}, "hostb", None, (), "reject", None),
             (3, "compress", {}, "hostb", None, (), "launch", "luna"),
-            (3, "compress", {}, "hosta", hosta_unpaused, (), "launch", "local.compress"),
+            (3, "compress", {}, "hosta", None, (), "launch", "luna"),
             (4, "extract", {}, "hostb", None, (), "launch", "luna"),
             (5, "analyze", {}, "hostb", None, (), "launch", "terra-medium"),
-            (5, "analyze", {}, "hosta", hosta_unpaused, (), "launch", "local.plan"),
+            (5, "analyze", {}, "hosta", None, (), "launch", "terra-medium"),
             (6, "analyze", {}, "hostb", None, (), "launch", "terra-medium"),
             (7, "review", {}, "hostb", None, (), "launch", "terra-medium"),
-            (7, "review", {}, "hosta", hosta_unpaused, (), "launch", "local.review"),
+            (7, "review", {}, "hosta", None, (), "launch", "terra-medium"),
             (8, "review", {}, "hostb", None, (), "launch", "terra"),
             (9, "analyze", {}, "hostb", None, (), "launch", "terra-xhigh"),
             (10, "patch", {"write_scope": ["a.py"]}, "hostb", None, (), "launch", "terra"),
@@ -113,8 +107,8 @@ class RouteTableTests(unittest.TestCase):
             (16, "implement", {"write_scope": ["word.f"]}, "hostb", None, (), "launch", "terra"),
             (17, "implement", {"write_scope": ["Form1.vb"]}, "hostb", None, (), "launch", "terra"),
             (18, "implement", {"write_scope": ["Plugin.cpp"]}, "hostb", None, (), "launch", "terra"),
-            (19, "forth_define", {"acceptance_cases": ["SQ: 3 SQ -> 9"]}, "hostb", None, (), "launch", "terra"),
-            (19, "forth_define", {"acceptance_cases": ["SQ: 3 SQ -> 9"]}, "hosta", None, (), "launch", "local.forth"),
+            (19, "forth_define", {"acceptance_cases": ["SQ: 3 SQ -> 9"]}, "hostb", None, (), "handback_to_coordinator", None),
+            (19, "forth_define", {"acceptance_cases": ["SQ: 3 SQ -> 9"]}, "hosta", None, (), "handback_to_coordinator", None),
             (20, "analyze", {}, "hostb", None, (), "handback_to_coordinator", None),
             (21, "analyze", {}, "hostb", None, (), "handback_to_coordinator", None),
             (22, "analyze", {}, "hostb", None, (), "handback_to_coordinator", None),
@@ -207,7 +201,7 @@ class RouteTableTests(unittest.TestCase):
                     self._assert_valid_decision(dec)
                     if shape in (1, 2):
                         self.assertEqual(dec.action, "reject")
-                    elif shape in (20, 21, 22):
+                    elif shape in (19, 20, 21, 22):
                         self.assertEqual(dec.action, "handback_to_coordinator")
                     elif profile_name == "all_exhausted_with_reset":
                         self.assertEqual(dec.action, "queue")
@@ -394,7 +388,7 @@ class RouteTableTests(unittest.TestCase):
         self.assertEqual(dec_daily.action, "handback_to_coordinator")
         self.assertIn("mistral daily budget exceeded", dec_daily.reasons[0])
 
-        # Local selector refuses ("none" with hints) -> escalates shape 19 on HostA to terra
+        # Shape 19 does not fall through to a cloud lane when the local selector refuses.
         dec_sel_refuse = route(
             make_packet(shape=19, mode="forth_define", acceptance_cases=["SQ: 2 SQ -> 4"]),
             self.registry,
@@ -405,11 +399,10 @@ class RouteTableTests(unittest.TestCase):
             local_selector_results={"generate": {"action": "none", "hints": ["GPU reserved by benchmark"]}},
             now=FIXED_NOW,
         )
-        self.assertEqual(dec_sel_refuse.action, "launch")
-        self.assertEqual(dec_sel_refuse.chosen, "terra")
-        self.assertIn("GPU reserved by benchmark", dec_sel_refuse.considered[0].reason or "")
+        self.assertEqual(dec_sel_refuse.action, "handback_to_coordinator")
+        self.assertIsNone(dec_sel_refuse.chosen)
 
-        # Local selector empty dict -> unavailable -> escalates to terra
+        # An unavailable selector likewise hands back.
         dec_sel_empty = route(
             make_packet(shape=19, mode="forth_define", acceptance_cases=["SQ: 2 SQ -> 4"]),
             self.registry,
@@ -420,9 +413,8 @@ class RouteTableTests(unittest.TestCase):
             local_selector_results={},
             now=FIXED_NOW,
         )
-        self.assertEqual(dec_sel_empty.action, "launch")
-        self.assertEqual(dec_sel_empty.chosen, "terra")
-        self.assertIn("action=unavailable", dec_sel_empty.considered[0].reason or "")
+        self.assertEqual(dec_sel_empty.action, "handback_to_coordinator")
+        self.assertIsNone(dec_sel_empty.chosen)
 
     def test_table_concurrency_overlap_and_direct_hub_jobs(self):
         """Concurrency (lane & pool), file/glob/dir overlap, direct hub jobs, read-only & worktree exemption."""
@@ -553,7 +545,7 @@ class RouteTableTests(unittest.TestCase):
 
         # forth_define with no write_scope skips file overlap against direct hub job
         dec_fd = route(
-            make_packet(shape=19, mode="forth_define", acceptance_cases=["1 1 + -> 2"], write_scope=[]),
+            make_packet(shape=19, mode="forth_define", acceptance_cases=["1 1 + -> 2"], write_scope=[], route_override="terra"),
             self.registry,
             pools,
             direct_hub,
@@ -650,7 +642,7 @@ class RouteTableTests(unittest.TestCase):
         self.assertEqual(dec1.considered[1].lane, "hydrogen-high")
         self.assertEqual(dec1.considered[1].reason, "history_failed")
 
-        # 2. self_verifying lane (local.forth) not-accepted on HostA escalates to terra
+        # 2. Legacy local history does not activate another provider.
         dec2 = route(
             make_packet(shape=19, mode="forth_define", acceptance_cases=["SQ: 3 SQ -> 9"]),
             self.registry,
@@ -660,8 +652,8 @@ class RouteTableTests(unittest.TestCase):
             [{"lane": "local.forth", "accepted": False, "status": "not_accepted"}],
             now=FIXED_NOW,
         )
-        self.assertEqual(dec2.action, "launch")
-        self.assertEqual(dec2.chosen, "terra")
+        self.assertEqual(dec2.action, "handback_to_coordinator")
+        self.assertIsNone(dec2.chosen)
 
         # 3. same_submit quota/infra with untouched workspace escalates to next lane
         dec3 = route(
@@ -850,7 +842,7 @@ class RouteTableTests(unittest.TestCase):
             now=FIXED_NOW,
         )
         self.assertEqual(dec_wave.action, "handback_to_coordinator")
-        self.assertIn("wave of 5 jobs", dec_wave.reasons[1])
+        self.assertTrue(any("wave of 5 jobs" in reason for reason in dec_wave.reasons))
 
         # 6. route_override to deterministic or mode-mismatched lane
         dec_det_ov = route(
@@ -881,7 +873,7 @@ class RouteTableTests(unittest.TestCase):
 
         # 7. route_override filtering out all entries by mode leaves empty candidates & skipped_reasons
         dec_all_skipped = route(
-            make_packet(shape=11, mode="implement", write_scope=["a.py"], route_override=["local.review"]),
+            make_packet(shape=11, mode="implement", write_scope=["a.py"], route_override=["mistral.review"]),
             self.registry,
             all_ok_pools(),
             [],
@@ -1331,7 +1323,7 @@ class RouteShellAndCliTests(unittest.TestCase):
             [{"lane": "local.forth", "error_code": "not_accepted"}],
             now=FIXED_NOW,
         )
-        self.assertEqual(dec_h3.chosen, "terra")
+        self.assertIsNone(dec_h3.chosen)
 
         dec_h4 = route(
             make_packet(shape=19, mode="forth_define", acceptance_cases=["1 2 + -> 3"]),
@@ -1342,7 +1334,7 @@ class RouteShellAndCliTests(unittest.TestCase):
             [{"lane": "local.forth", "status": "not_accepted"}],
             now=FIXED_NOW,
         )
-        self.assertEqual(dec_h4.chosen, "terra")
+        self.assertIsNone(dec_h4.chosen)
 
         # 4. Scope / glob edge branches: ././ prefix, ** standalone, a/**/b.py, */ glob segment, no-dot ext, glob ext, empty scope, non-str ws, empty job_scope
         scope_jobs = [
@@ -1416,9 +1408,9 @@ class RouteShellAndCliTests(unittest.TestCase):
         # - needs_clean_tree with clean workspace
         # - local_selector_results keyed by lane_id and refused without hints
         reg_edges = copy.deepcopy(self.registry)
-        reg_edges["lanes"]["local.forth"]["hosts"] = ["hostb"]  # host matches hostb, launcher localscout missing!
+        reg_edges["lanes"]["mistral.analyze"]["hosts"] = ["hostb"]  # host matches, but vibe is missing.
         dec_no_launcher = route(
-            make_packet(shape=19, mode="forth_define", acceptance_cases=["1 1 + -> 2"]),
+            make_packet(shape=6, mode="analyze", route_override="mistral.analyze", budget={"usd": 1, "minutes": 30}),
             reg_edges,
             pools,
             [],
@@ -1453,16 +1445,19 @@ class RouteShellAndCliTests(unittest.TestCase):
         self.assertEqual(dec_pool_cfg_max.considered[1].reason, "paused: unspecified")
 
         # Paused lane with paused_reason evaluated on matching host (shape 5 on hosta)
+        paused_registry = copy.deepcopy(self.registry)
+        paused_registry["lanes"]["terra-medium"].update(state="paused", paused_reason="maintenance")
+        paused_registry["routes"][4]["lanes"].append("terra")
         dec_paused_with_reason = route(
             make_packet(shape=5, mode="analyze"),
-            self.registry,
+            paused_registry,
             pools,
             [],
             self.hosta,
             [],
             now=FIXED_NOW,
         )
-        self.assertEqual(dec_paused_with_reason.chosen, "terra-medium")
+        self.assertEqual(dec_paused_with_reason.chosen, "terra")
         self.assertIn("paused:", dec_paused_with_reason.considered[0].reason or "")
 
         # Experimental lane without allowed_when_experimental and dollar lane without per_call_usd_cap
@@ -1493,7 +1488,7 @@ class RouteShellAndCliTests(unittest.TestCase):
             local_selector_results=None,
             now=FIXED_NOW,
         )
-        self.assertEqual(dec_no_selector.chosen, "local.forth")
+        self.assertIsNone(dec_no_selector.chosen)
 
         # Clean tree passes needs_clean_tree
         dec_clean_tree = route(
@@ -1519,8 +1514,8 @@ class RouteShellAndCliTests(unittest.TestCase):
             local_selector_results={"local.forth": {"action": "wait"}},
             now=FIXED_NOW,
         )
-        self.assertEqual(dec_sel_lane.chosen, "terra")
-        self.assertEqual(dec_sel_lane.considered[0].reason, "local_selector_refused: action=wait")
+        self.assertIsNone(dec_sel_lane.chosen)
+        self.assertEqual(dec_sel_lane.action, "handback_to_coordinator")
 
         # 6. deterministic without message & coordinator reached after history-skipped lanes
         reg_det = copy.deepcopy(self.registry)

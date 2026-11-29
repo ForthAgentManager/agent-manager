@@ -17,3 +17,12 @@ state/
 manager/hosts/*.json
 !manager/hosts/hosta.json
 !manager/hosts/hostb.json
+training/runs/
+*.safetensors
+*.bin
+*.gguf
+*.pt
+*.pth
+*.sqlite
+*.sqlite3
+*.sqlite3-journal

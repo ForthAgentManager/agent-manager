@@ -733,11 +733,7 @@ class FullC3StatusSnapshotTests(unittest.TestCase):
                 self.assertEqual(lanes["terra"]["last_reported_model"], "gpt-6.1-terra")
                 self.assertIsNone(lanes["terra"]["model_mismatch_warning"])
 
-                self.assertEqual(lanes["local.forth"]["online_or_local"], "local")
-                self.assertFalse(lanes["local.forth"]["model_locked"])
-                # Lanes are not pinned to a host; hostb lists the localscout launcher.
-                self.assertTrue(lanes["local.forth"]["host_available"])
-                self.assertIn("localscout", lanes["local.forth"]["local_detail"])
+                self.assertNotIn("local.forth", lanes)
 
                 self.assertEqual(lanes["local.deepseek"]["state_display"], "⚗ experimental")
                 self.assertEqual(lanes["local.deepseek"]["online_or_local"], "local")

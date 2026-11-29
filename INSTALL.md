@@ -109,7 +109,7 @@ Expected: the first line ends with `: OK` and three `[PASS]` lines follow. The `
 py -3.11 -B -m pytest -q -p no:cacheprovider tests test_worker_hub.py
 ```
 
-Expected: `234 passed` (takes about 80 seconds).
+Expected: `241 passed` (timing varies by machine).
 
 ## 5. Per-machine settings
 
@@ -121,8 +121,7 @@ Copy nothing yet: the defaults run in "standalone" mode. To customise, see [USAG
 | `LLAMA_SERVER_MODEL` | model tag sent to that server |
 | `LLAMA_CLI`, `LLAMA_MODEL`, `LLAMA_ARGS` | llama.cpp `llama-cli` path, GGUF path and arguments (CLI mode) |
 | `FORTH_AGENT_JOBS_ROOT` | where hub job folders go (default `.worker-hub\jobs` in the repository root) |
-| `FORTH_AGENT_LOCALSCOUT_ROOT`, `FORTH_AGENT_VIBE_ROOT` | optional external tool checkouts; not included here |
-| `FORTH_AGENT_PYTHON` | Python used by `scripts\forth-prompt.ps1` |
+| `FORTH_AGENT_VIBE_ROOT` | optional external Vibe tool checkout; not included here |
 | `SUBAGENT_MONITOR_REPO_DIR` | optional external monitor checkout |
 
 ## 6. Real model (optional)

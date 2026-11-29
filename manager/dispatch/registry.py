@@ -367,10 +367,12 @@ def validate_cross_checks(
             lane_id, gate = normalize_route_entry(entry)
             if lane_id not in lanes:
                 all_lanes_exist = False
+                migration = ("; this legacy LocalScout lane was removed: remove it from the route and use forth.exe agent or an explicitly configured lane"
+                             if lane_id in {"local.compress", "local.plan", "local.review", "local.forth"} else "")
                 errors.append(
                     RegistryError(
                         "unknown_route_lane",
-                        f"Route shape {shape} references unknown lane {lane_id!r}",
+                        f"Route shape {shape} references unknown lane {lane_id!r}{migration}",
                         f"{route_path}.lanes[{l_idx}]",
                     )
                 )

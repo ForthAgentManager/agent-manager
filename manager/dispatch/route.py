@@ -595,6 +595,16 @@ def route(
     route_entry = _route_for_shape(registry, shape)
     candidates, step2_skipped = _build_candidates(packet, route_entry, lanes_cfg)
 
+    # Do not let historical escalation or unavailable legacy local lanes silently
+    # activate a different provider. A route override is an explicit selection.
+    for lane_id, gate in candidates:
+        if lanes_cfg[lane_id].get("launcher") == "localscout":
+            message = "Legacy LocalScout lane: remove it from the lane configuration and route; use forth.exe agent or explicitly configure an enabled lane"
+            return Decision(action="handback_to_coordinator", chosen=None, overridden=overridden,
+                            shape=shape, host=host_name, wake_at=None, reasons=(message,),
+                            considered=tuple([*step2_skipped, ConsideredEntry(lane_id, "rejected", message, gate)]),
+                            pools=pool_snapshot)
+
     # Step 3: apply history escalation / scope-violation handback
     candidates, step3_skipped, history_handback = _apply_history(candidates, history or (), lanes_cfg)
     if history_handback is not None:

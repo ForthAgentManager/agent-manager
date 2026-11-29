@@ -1,0 +1,8 @@
+{"id":"double-1","family":"double","prompt":"Define twice ( n -- 2n ).","solution":": twice 2 * ;","cases":["3 twice 6 assert=", "-4 twice -8 assert="]}
+{"id":"double-2","family":"double","prompt":"Define double-value ( n -- 2n ).","solution":": double-value dup + ;","cases":["0 double-value 0 assert=", "7 double-value 14 assert="]}
+{"id":"square-1","family":"square","prompt":"Define square ( n -- n squared ).","solution":": square dup * ;","cases":["4 square 16 assert=", "-3 square 9 assert="]}
+{"id":"square-2","family":"square","prompt":"Define sq ( n -- n squared ).","solution":": sq dup * ;","cases":["0 sq 0 assert=", "5 sq 25 assert="]}
+{"id":"increment-1","family":"increment","prompt":"Define plus-one ( n -- n+1 ).","solution":": plus-one 1 + ;","cases":["-1 plus-one 0 assert=", "7 plus-one 8 assert="]}
+{"id":"increment-2","family":"increment","prompt":"Define next-number ( n -- n+1 ).","solution":": next-number 1+ ;","cases":["0 next-number 1 assert=", "-5 next-number -4 assert="]}
+{"id":"negate-1","family":"negate","prompt":"Define opposite ( n -- -n ).","solution":": opposite negate ;","cases":["4 opposite -4 assert=", "-2 opposite 2 assert="]}
+{"id":"negate-2","family":"negate","prompt":"Define flip-sign ( n -- -n ).","solution":": flip-sign 0 swap - ;","cases":["0 flip-sign 0 assert=", "9 flip-sign -9 assert="]}

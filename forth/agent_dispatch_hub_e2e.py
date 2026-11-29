@@ -22,6 +22,9 @@ def main() -> int:
     args = parser.parse_args()
 
     pkt = json.loads(Path(args.packet).read_text(encoding="utf-8"))
+    # The public shape-19 route hands back by default. This fixture explicitly
+    # selects its mocked hub lane to exercise the bridge without a provider.
+    pkt["route_override"] = "terra"
     staged_rel = list(pkt.get("write_scope") or ("agent_candidate.f",))[0]
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -53,21 +56,12 @@ def main() -> int:
                     "computer_names": ["HOSTA"],
                     "state_root": str(root),
                     "hub_root": str(HUB_ROOT),
-                    "launchers": ["hub", "localscout"],
-                    "localscout_root": str(root / "LocalScout"),
+                    "launchers": ["hub"],
                     "peer_ledgers": [],
                 }
             ),
             encoding="utf-8",
         )
-
-        def ls_runner(_cmd, _pkt, _lane, _timeout):
-            payload = {
-                "ok": False,
-                "errors": ["local acceptance failed"],
-                "outcome": {"accepted": False, "attempts": [{"code": ": agt-double 1+ ;"}]},
-            }
-            return 0, json.dumps(payload), ""
 
         word_src = ": agt-double ( n -- 2n ) 2 * ;"
         msg = f"Staged candidate only.\n```forth\n{word_src}\n```\nSTATUS: COMPLETE"
@@ -89,8 +83,6 @@ def main() -> int:
             ledger_override=state_dir / "ledger.jsonl",
             hub_jobs_dir=hub_jobs,
             checks_dir=checks_dir,
-            localscout_runner=ls_runner,
-            selector_fn=lambda _tc, _tok, _spec: {"action": "run", "state": "OK", "hints": []},
             hub_command_override=lambda _l, _s, _p: [sys.executable, "-B", "-c", hub_script],
             now_fn=lambda: dt.datetime(2026, 11, 14, 16, 20, tzinfo=dt.timezone.utc),
         )

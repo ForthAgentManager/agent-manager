@@ -28,7 +28,7 @@ What the Manager (`manager/`, Python) adds:
 - **Checks a model can't rewrite.** Run files only *name* checks. The commands live in your project's check table, and a run file is approved by its SHA-256, so an edited file must be approved again.
 - **A ledger.** Every attempt, outcome, nudge and quota stop is recorded, so you can see which model is reliable for which kind of work.
 
-Status: v0.1.0. Routing, pools, the ledger and run-file checking are covered by the test suite. The full design → run file → orchestrated run loop is new; expect rough edges.
+Status: post-v0.1.0 development. Routing, pools, the ledger and run-file checking are covered by the test suite. The full design → run file → orchestrated run loop is new; expect rough edges. The Forth smoke and mock suites, dispatcher self-test, registry checks, Manager tests, and a synthetic offline CPU adapter run have passed on the development machine. The 7B recipe has not been tested.
 
 ## Quick start
 
@@ -47,7 +47,9 @@ py -3.11 -B -m dispatch route --packet ..\templates\packet.example.json --dry-ru
 
 ## Also included: Forth64 and a local-model agent
 
-`forth/forth.exe` is a small 64-bit Forth system with a local-code agent that asks a local model for a word, tests it in a fresh process and keeps what passes. It is one of the worker lanes (`local.forth`) and needs no Python. `scripts\setup-fam.ps1` checks your hardware, recommends a local model and sets up Ollama (`-DryRun` shows the plan first). See [USAGE.md](USAGE.md) sections 1–3.
+`forth/forth.exe` is a small 64-bit Forth system with a local-code agent that asks a local model for a word and validates it in a fresh process. Its learning workflow can persist validated skills and update the Forth manifest. Run it with `forth.exe agent`; it needs no Python. `scripts\setup-fam.ps1` checks your hardware, recommends a local model and sets up Ollama (`-DryRun` shows the plan first). See [USAGE.md](USAGE.md) sections 1–3.
+
+The Manager also has an offline [code index](USAGE.md#4-manager-manager), and the optional [training tool](training/README.md) trains a LoRA adapter using a model you supply. The 7B training path has not been measured.
 
 ## Layout
 
@@ -58,7 +60,8 @@ py -3.11 -B -m dispatch route --packet ..\templates\packet.example.json --dry-ru
 | `schemas/` | JSON Schemas for the config, host, lanes, packet, plan, decision and ledger files |
 | `forth/` | `forth.exe`, its boot libraries, the local-code agent (`agent*.f`), sidecar scripts and agent tests |
 | `skills/` | an example skill registry and the skill tests |
-| `scripts/` | local-model setup, prompt window, capability generator, and `check-public-tree.py` (leak gate) |
+| `scripts/` | local-model setup, capability generator, and `check-public-tree.py` (leak gate) |
+| `training/` | optional local LoRA training, independent dependencies and licensed Forth exercises |
 | `docs/` | architecture, JSON formats, local models, skill system, building, troubleshooting, FAQ |
 
 ## Licence and the binary

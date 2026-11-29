@@ -22,14 +22,14 @@ Agent Manager picks a host profile by `COMPUTERNAME`. Make one from the template
 Copy-Item ..\templates\host.example.json hosts\mypc.json
 ```
 
-Edit `hosts\mypc.json`: set `name` to `mypc`, `computer_names` to your `$env:COMPUTERNAME`, `state_root` to the full path of `<work>\am-state`, and `launchers` to `["hub"]` (add `"localscout"` or `"vibe"` only if you have them). Then:
+Edit `hosts\mypc.json`: set `name` to `mypc`, `computer_names` to your `$env:COMPUTERNAME`, `state_root` to the full path of `<work>\am-state`, and `launchers` to `["hub"]` (add `"vibe"` only if you use it). Then:
 
 ```powershell
 py -3.11 -B -m dispatch registry check
 ```
 
 ```
-Registry OK: 19 lanes, 22 routes, 3 hosts validated.
+Registry OK: 15 lanes, 22 routes, 3 hosts validated.
 ```
 
 ## 2. A project with named checks

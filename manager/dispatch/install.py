@@ -120,18 +120,18 @@ def plan_install(
     if template_host is None:
         raise ValueError(f"Missing template: {Path(templates_dir) / 'host.example.json'}")
     launchers = ["hub"]
-    if scan.get("localscout_root"):
-        launchers.append("localscout")
     if scan.get("vibe_root") and agents["vibe"]["installed"]:
         launchers.append("vibe")
     new_host = dict(template_host)
     new_host.update(name=host_name_for(computer_name), computer_names=[computer_name.strip().upper()],
                     state_root=str(state_root), launchers=launchers,
-                    localscout_root=scan.get("localscout_root"), vibe_root=scan.get("vibe_root"))
+                    vibe_root=scan.get("vibe_root"))
     if existing_host is not None and not force_host:
         host_action, host_path = "keep", existing_host
         host_content = _read_json(existing_host) or new_host
         actions.append(f"Keep the existing host profile {existing_host.name} for {computer_name}")
+        if "localscout" in host_content.get("launchers", ()) or host_content.get("localscout_root"):
+            actions.append("Legacy LocalScout host configuration: remove localscout from launchers and remove localscout_root; use forth.exe agent or configure an enabled lane")
     else:
         host_path = existing_host or _free_host_path(Path(hosts_dir), new_host["name"])
         host_action = "replace" if existing_host is not None else "create"
