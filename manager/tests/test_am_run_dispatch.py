@@ -147,8 +147,10 @@ class DispatchRunTests(unittest.TestCase):
                            worktree_fn=lambda state, project, name: (worktree, 'branch'))
         self.assertTrue(result['ok'], result)
         cmd = launches[0]
-        self.assertEqual(cmd[cmd.index('--state-dir') + 1], str(self.state))
-        self.assertEqual(cmd[cmd.index('--checks-dir') + 1], str(self.checks))
+        # start_run resolves both paths (the runner starts in manager/); on Windows the temp
+        # folder may be an 8.3 short name, which resolve() expands, so compare resolved paths.
+        self.assertEqual(cmd[cmd.index('--state-dir') + 1], str(self.state.resolve()))
+        self.assertEqual(cmd[cmd.index('--checks-dir') + 1], str(self.checks.resolve()))
 
 
 if __name__ == '__main__':
