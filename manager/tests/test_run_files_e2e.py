@@ -314,6 +314,50 @@ class LaneConfigTests(unittest.TestCase):
         self.assertEqual((decision["lane"], decision["model"]), ("planner.opus", "opus"))
 
 
+class ReviewTierTests(unittest.TestCase):
+    def test_defaults_and_config_override(self):
+        from dispatch.review_tiers import auto_review_config, review_tier
+
+        shipped = auto_review_config(json.loads(DEFAULT_LANES_PATH.read_text(encoding="utf-8")))
+        self.assertEqual(shipped["min_diff_lines"], 30)
+        self.assertEqual(review_tier(shipped, diff_lines=399, shape=11), ("standard", ["opus-high", "sol-high", "coordinator"]))
+        self.assertEqual(review_tier(shipped, diff_lines=400, shape=11), ("big", ["neon-high", "opus-xhigh", "coordinator"]))
+        self.assertEqual(review_tier(shipped, diff_lines=5, shape=9)[0], "big")
+        custom = auto_review_config({"auto_review": {"big": {"min_diff_lines": 50, "lanes": ["opus-xhigh"]}}})
+        self.assertEqual(review_tier(custom, diff_lines=60, shape=None), ("big", ["opus-xhigh"]))
+        self.assertEqual(custom["standard"]["lanes"][0], "opus-high")
+
+    def test_registry_refuses_unknown_tier_lanes(self):
+        lanes = json.loads(DEFAULT_LANES_PATH.read_text(encoding="utf-8"))
+        lanes["auto_review"]["standard"]["lanes"] = ["opus-high", "no-such-lane"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "lanes.json"
+            path.write_text(json.dumps(lanes), encoding="utf-8")
+            result = validate_registry(path, DEFAULT_HUB_CONFIG_PATH, HUB_ROOT / "hosts")
+        self.assertEqual([e.code for e in result.errors], ["unknown_auto_review_lane"])
+
+
+class RateLimitPoolTests(unittest.TestCase):
+    def test_codex_windows_update_the_chatgpt_pool(self):
+        from dispatch.pools import record_rate_limits
+
+        import datetime as dt
+
+        lanes = json.loads(DEFAULT_LANES_PATH.read_text(encoding="utf-8"))
+        now = dt.datetime(2026, 11, 28, 20, 0, tzinfo=dt.timezone.utc)
+        pools = {}
+        seen = record_rate_limits(pools, lanes, "chatgpt", {
+            "primary_used_percent": 16.0, "primary_window_minutes": 300, "primary_resets_at": "2026-11-28T23:55:20Z",
+            "secondary_used_percent": 26.0, "secondary_window_minutes": 10080}, job_id="j1", now=now)
+        self.assertEqual((seen["state"], pools["chatgpt"]["pct_5h"], pools["chatgpt"]["pct_week"]), ("ok", 16.0, 26.0))
+        self.assertEqual(pools["chatgpt"]["source"], "cli_rate_limits")
+        full = record_rate_limits(pools, lanes, "chatgpt", {
+            "primary_used_percent": 100, "primary_window_minutes": 300, "primary_resets_at": "2026-11-28T23:55:20Z"}, now=now)
+        self.assertEqual((full["state"], pools["chatgpt"]["until"]), ("exhausted", "2026-11-28T23:55:20Z"))
+        self.assertIsNone(record_rate_limits(pools, lanes, "chatgpt", {}))
+        self.assertIsNone(record_rate_limits(pools, lanes, "mistral", {"primary_used_percent": 5}))
+
+
 class HubConfigTests(unittest.TestCase):
     def test_continue_rounds_uses_the_config_it_was_given(self):
         with tempfile.TemporaryDirectory() as tmp:

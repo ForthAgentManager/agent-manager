@@ -172,6 +172,45 @@
       "timeout_s": 1800,
       "needs_clean_tree": false
     },
+    "opus-high": {
+      "pool": "anthropic",
+      "state": "active",
+      "launcher": "hub",
+      "hub_lane": "opus-high",
+      "family": "anthropic",
+      "modes": ["plan", "analyze", "review"],
+      "expect_model": "opus",
+      "effort": "high",
+      "max_concurrency": 1,
+      "timeout_s": 1800,
+      "needs_clean_tree": false
+    },
+    "opus-xhigh": {
+      "pool": "anthropic",
+      "state": "active",
+      "launcher": "hub",
+      "hub_lane": "opus-xhigh",
+      "family": "anthropic",
+      "modes": ["plan", "analyze", "review"],
+      "expect_model": "opus",
+      "effort": "xhigh",
+      "max_concurrency": 1,
+      "timeout_s": 2400,
+      "needs_clean_tree": false
+    },
+    "sol-high": {
+      "pool": "chatgpt",
+      "state": "active",
+      "launcher": "hub",
+      "hub_lane": "sol-high",
+      "family": "openai",
+      "modes": ["plan", "analyze", "review"],
+      "expect_model": "gpt-6.1-sol",
+      "effort": "high",
+      "max_concurrency": 1,
+      "timeout_s": 1800,
+      "needs_clean_tree": false
+    },
     "mistral.extract": {
       "pool": "mistral",
       "state": "experimental",
@@ -215,6 +254,11 @@
       "pseudo": "reject",
       "message": "no model: use shell/rg or LocalScout read tools"
     }
+  },
+  "auto_review": {
+    "min_diff_lines": 30,
+    "big": {"min_diff_lines": 400, "shapes": [9], "lanes": ["neon-high", "opus-xhigh", "coordinator"]},
+    "standard": {"lanes": ["opus-high", "sol-high", "coordinator"]}
   },
   "routes": [
     {

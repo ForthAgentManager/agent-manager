@@ -42,12 +42,14 @@ from .pools import (
     load_runtime_context,
     parse_iso_datetime,
     record_quota_exhaustion,
+    record_rate_limits,
     save_pools,
     utc_now,
 )
 from .projects import is_project_registered, list_projects_status
 from .prompts import PROMPTS_DIR, build_worker_prompt
 from .registry import USER_CHAT_LAUNCHERS, is_pseudo_lane
+from .review_tiers import auto_review_config, review_tier
 from .route import (
     DEFAULT_CHECKS_DIR,
     DEFAULT_HUB_JOBS_DIR,
@@ -79,7 +81,7 @@ from .state import (
 )
 
 CREATE_BREAKAWAY_FROM_JOB = 0x01000000
-AUTO_REVIEW_DIFF_THRESHOLD = 30
+AUTO_REVIEW_DIFF_THRESHOLD = 30  # default; lanes.json auto_review.min_diff_lines overrides it
 
 
 class RecursionGuardError(RuntimeError):
@@ -909,6 +911,21 @@ def submit_packet(
                     )
                     save_pools(pools_path, pools_state, lock_path=state_dir / "dispatch.lock")
                 pool_state_after = "exhausted"
+            elif ad_res.rate_limits:
+                # The worker CLI reported the plan's own usage windows: keep the pool current.
+                with dispatch_lock(state_dir):
+                    pools_state = load_pools(pools_path, lanes_data)
+                    observed = record_rate_limits(
+                        pools_state,
+                        lanes_data,
+                        lane_spec["pool"],
+                        ad_res.rate_limits,
+                        job_id=ad_res.hub_job_id or attempt_id,
+                        now=fin_now,
+                    )
+                    if observed is not None:
+                        save_pools(pools_path, pools_state, lock_path=state_dir / "dispatch.lock")
+                        pool_state_after = observed.get("state")
 
             append_event(
                 ledger_path,
@@ -930,6 +947,7 @@ def submit_packet(
                     "tokens_out": ad_res.tokens_out,
                     "usd": ad_res.usd,
                     "pool_state_after": pool_state_after,
+                    "rate_limits": ad_res.rate_limits,
                     "scope_check": scope_diff.scope_check,
                     **(
                         {
@@ -1277,12 +1295,15 @@ def submit_packet(
                 sam_terminal_emitted = True
                 return 1, res
 
-            # 7. Optional auto-review for diffs > 30 lines (never on review packets)
+            # 7. Optional auto-review for diffs over auto_review.min_diff_lines (never on review
+            # packets), sent to the big or standard review tier (dispatch/review_tiers.py).
             review_verdict: dict[str, Any] | None = None
             auto_review_status: str | None = None
+            auto_review_tier: str | None = None
+            review_cfg = auto_review_config(lanes_data)
             auto_review_enabled = pkt.get("auto_review")
             if auto_review_enabled is None:
-                auto_review_enabled = scope_diff.diff_lines > AUTO_REVIEW_DIFF_THRESHOLD
+                auto_review_enabled = scope_diff.diff_lines > review_cfg["min_diff_lines"]
             if auto_review_enabled and _allow_auto_review and pkt.get("mode") != "review":
                 if not is_git_repo:
                     auto_review_status = "skipped_not_git_workspace"
@@ -1296,11 +1317,14 @@ def submit_packet(
                         f"Auto-review of {packet_id} ({chosen_lane}) diff ({scope_diff.diff_lines} lines).\n"
                         f"Changed files: {list(scope_diff.changed_files)}\n",
                     )
+                    auto_review_tier, review_lanes = review_tier(
+                        review_cfg, diff_lines=scope_diff.diff_lines, shape=pkt.get("shape"))
                     rev_pkt = {
                         "schema": "packet.v1",
                         "id": rev_pkt_id,
                         "parent_id": packet_id,
                         "shape": 8,
+                        "route_override": review_lanes,
                         "mode": "review",
                         "title": f"Auto-review of {packet_id}",
                         "brief_file": rev_brief_rel,
@@ -1377,6 +1401,7 @@ def submit_packet(
                 "check_script_changed": check_script_changed,
                 "review_verdict": review_verdict,
                 "auto_review_status": auto_review_status,
+                "auto_review_tier": auto_review_tier,
                 "outcome": "unverified",
                 "decision": decision.to_dict(),
                 "last_message": ad_res.last_message,

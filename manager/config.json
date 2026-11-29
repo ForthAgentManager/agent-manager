@@ -42,6 +42,21 @@
       "provider": "agy",
       "model": "gemini-4-neon-high"
     },
+    "opus-high": {
+      "provider": "claude",
+      "model": "opus",
+      "effort": "high"
+    },
+    "opus-xhigh": {
+      "provider": "claude",
+      "model": "opus",
+      "effort": "xhigh"
+    },
+    "sol-high": {
+      "provider": "codex",
+      "model": "gpt-6.1-sol",
+      "effort": "high"
+    },
     "agy-sonnet": {
       "provider": "agy",
       "model": "claude-sonnet-5-5-high"

@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import tempfile
 import time
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterator, Mapping
 import zoneinfo
 
 from . import DEFAULT_HOSTS_DIR, DEFAULT_HUB_CONFIG_PATH, DEFAULT_LANES_PATH
@@ -1445,6 +1445,55 @@ def record_quota_exhaustion(
     }
     pools_state[pool_name] = entry
     return entry
+
+
+def record_rate_limits(
+    pools_state: dict[str, dict[str, Any]],
+    lanes_data: dict[str, Any],
+    pool_name: str,
+    rate_limits: Mapping[str, Any],
+    *,
+    job_id: str | None = None,
+    now: dt.datetime | None = None,
+) -> dict[str, Any] | None:
+    """Update a window pool from a CLI's reported usage windows (extract_codex_rate_limits).
+
+    The window of at most a day fills pct_5h and the longer one pct_week. A window at 100%
+    marks the pool exhausted until that window resets. Returns the evaluated pool, or None
+    when the snapshot has no usable percentages or the pool is not a window pool.
+    """
+    pool_cfg = (lanes_data.get("pools") or {}).get(pool_name)
+    if not isinstance(pool_cfg, Mapping) or pool_cfg.get("kind") != "window":
+        return None
+    short_pct = week_pct = None
+    full_reset: str | None = None
+    for prefix in ("primary", "secondary"):
+        pct = rate_limits.get(f"{prefix}_used_percent")
+        if not isinstance(pct, (int, float)) or isinstance(pct, bool):
+            continue
+        pct = min(100.0, max(0.0, float(pct)))
+        minutes = rate_limits.get(f"{prefix}_window_minutes")
+        is_short = (minutes <= 1440) if isinstance(minutes, (int, float)) else prefix == "primary"
+        if is_short:
+            short_pct = pct
+        else:
+            week_pct = pct
+        if pct >= 100.0 and isinstance(rate_limits.get(f"{prefix}_resets_at"), str):
+            full_reset = max(full_reset or "", rate_limits[f"{prefix}_resets_at"])
+    if short_pct is None and week_pct is None:
+        return None
+    return set_pool_manual(
+        pools_state,
+        lanes_data,
+        pool_name,
+        state="exhausted" if full_reset else None,
+        pct_5h=short_pct,
+        pct_week=week_pct,
+        until=full_reset,
+        source="cli_rate_limits",
+        job=job_id,
+        now=now,
+    )
 
 
 def resolve_probe_lane(

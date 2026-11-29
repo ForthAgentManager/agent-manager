@@ -79,6 +79,7 @@
     "tokens_out": { "type": ["integer", "null"], "minimum": 0 },
     "usd": { "type": ["number", "null"], "minimum": 0 },
     "pool_state_after": { "type": ["string", "null"] },
+    "rate_limits": { "type": ["object", "null"] },
     "checks": {
       "type": ["array", "null"],
       "items": {

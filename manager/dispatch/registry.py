@@ -423,6 +423,11 @@ def validate_cross_checks(
             )
         )
 
+    from .review_tiers import auto_review_lane_errors
+
+    for missing in auto_review_lane_errors(lanes_data):
+        errors.append(RegistryError("unknown_auto_review_lane", f"auto_review lane is not defined: {missing}", "$.auto_review"))
+
     return errors
 
 

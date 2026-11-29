@@ -555,7 +555,7 @@ class PhaseP4EndToEndTests(unittest.TestCase):
                     review_text = f"Review complete.\n{verdict}\nSTATUS: COMPLETE"
                     return _py_cmd(
                         "import json, sys; sys.stdin.read(); "
-                        "print(json.dumps({'type':'result','model':'gemini-4-hydrogen-high','result':" + repr(review_text) + "}))"
+                        "print(json.dumps({'type':'result','model':'claude-opus-5-5','result':" + repr(review_text) + "}))"
                     )
                 return _py_cmd(
                     "import pathlib, json, sys; sys.stdin.read(); "
@@ -574,10 +574,52 @@ class PhaseP4EndToEndTests(unittest.TestCase):
             self.assertIn("LINE_35", (wt_path / "src" / "app.py").read_text(encoding="utf-8"))
             self.assertEqual(len(list_worktrees(env["state"])), 1)
             self.assertTrue(any(m == "review" for m, _ in called_modes))
-            # Family exclusion: implementer was openai (terra), so reviewer must be hydrogen-high (google)
+            # Standard review tier (opus-high, sol-high): the openai (terra) implementer gets Opus High.
             rev_lanes = [hl for m, hl in called_modes if m == "review"]
-            self.assertEqual(rev_lanes, ["hydrogen-high"])
+            self.assertEqual(rev_lanes, ["opus-high"])
+            self.assertEqual(res["auto_review_tier"], "standard")
             self.assertEqual(res["review_verdict"]["verdict"], "ok")
+
+    def _auto_review_lanes(self, *, lines: int, shape: int, pid: str) -> tuple[list[str], list[str], dict]:
+        """Run one implement packet that writes `lines` lines; return (implementer lanes, review lanes, result)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self._setup_env(tmp)
+            kw = self._base_kwargs(env)
+            code_text = "\n".join(f"LINE_{i} = {i}" for i in range(lines)) + "\n"
+            pkt = {
+                "schema": "packet.v1", "id": pid, "shape": shape, "mode": "implement", "title": "Change",
+                "brief_file": self._brief(env, f"{pid}.md"), "workspace": str(env["repo"]),
+                "write_scope": ["src/**"], "checks": [{"name": "ok_check"}], "isolation": "worktree",
+                "budget": {"usd": 0, "minutes": 5}, "origin": {"kind": "coordinator"},
+            }
+            calls: list[tuple[str, str]] = []
+
+            def cmd(hub_lane, _spec, cur_pkt):
+                calls.append((str(cur_pkt["mode"]), hub_lane))
+                if cur_pkt["mode"] == "review":
+                    text = "Reviewed.\n" + json.dumps({"verdict": "ok", "findings": []}) + "\nSTATUS: COMPLETE"
+                    return _py_cmd("import json, sys; sys.stdin.read(); "
+                                   "print(json.dumps({'type':'result','result':" + repr(text) + "}))")
+                return _py_cmd(
+                    "import pathlib, json, sys; sys.stdin.read(); "
+                    f"pathlib.Path('src/app.py').write_text({code_text!r}, encoding='utf-8'); "
+                    "print(json.dumps({'type':'result','result':'Done.\\nSTATUS: COMPLETE'}))"
+                )
+
+            code, res = submit_packet(pkt, hub_command_override=cmd, **kw)
+            self.assertEqual(code, 0, msg=res)
+            return ([hl for m, hl in calls if m != "review"], [hl for m, hl in calls if m == "review"], res)
+
+    def test_auto_review_tiers(self) -> None:
+        # Small diff, Sonnet (anthropic) implementer: standard tier skips opus-high (same family) for sol-high.
+        impl, review, res = self._auto_review_lanes(lines=40, shape=12, pid="tier-standard")
+        self.assertEqual((impl, review, res["auto_review_tier"]), (["sonnet"], ["sol-high"], "standard"))
+        # A diff of 400+ changed lines goes to the big tier: Neon first.
+        impl, review, res = self._auto_review_lanes(lines=450, shape=11, pid="tier-big-diff")
+        self.assertEqual((impl, review, res["auto_review_tier"]), (["terra"], ["neon-high"], "big"))
+        # Shape 9 (security, privacy, concurrency) is always big, whatever the diff size.
+        impl, review, res = self._auto_review_lanes(lines=40, shape=9, pid="tier-big-shape")
+        self.assertEqual((review, res["auto_review_tier"]), (["neon-high"], "big"))
 
     def test_recursion_guard_inside_hub_resume_round_and_cli(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

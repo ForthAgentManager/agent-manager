@@ -43,7 +43,7 @@ py -3.11 -B -m dispatch selftest
 py -3.11 -B -m dispatch registry check
 ```
 
-Expected: `Selftest (...): OK` and `Registry OK: 16 lanes, 22 routes, 2 hosts validated.`
+Expected: `Selftest (...): OK` and `Registry OK: 19 lanes, 22 routes, 2 hosts validated.`
 
 The dispatcher picks a host profile by your `COMPUTERNAME`. A machine that matches none fails with `Cannot match COMPUTERNAME=...`. Either pass the shipped example profile, or add your own:
 

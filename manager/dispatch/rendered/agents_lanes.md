@@ -16,6 +16,9 @@
 | `sonnet` | anthropic | active | hub | all | sonnet, effort=high | analyze, review, patch, implement, forth_define | 1 | 1800 |
 | `hydrogen-high` | google | active | hub | all | gemini-4-hydrogen-high, locked | analyze, review, patch, implement | 1 | 1800 |
 | `neon-high` | google | active | hub | all | gemini-4-neon-high, locked | plan, analyze, review | 1 | 1800 |
+| `opus-high` | anthropic | active | hub | all | opus, effort=high | plan, analyze, review | 1 | 1800 |
+| `opus-xhigh` | anthropic | active | hub | all | opus, effort=xhigh | plan, analyze, review | 1 | 2400 |
+| `sol-high` | chatgpt | active | hub | all | gpt-6.1-sol, effort=high | plan, analyze, review | 1 | 1800 |
 | `mistral.extract` | mistral | experimental (extract, analyze) | vibe | all | devstral-small | extract, analyze | 2 | 300 |
 | `mistral.analyze` | mistral | experimental (analyze) | vibe | all | mistral-medium-3.5 | analyze | 2 | 300 |
 | `mistral.review` | mistral | experimental (review) | vibe | all | mistral-medium-3.5 | review | 2 | 300 |
