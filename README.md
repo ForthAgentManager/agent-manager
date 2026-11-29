@@ -33,15 +33,17 @@ Status: v0.1.0. Routing, pools, the ledger and run-file checking are covered by 
 ## Quick start
 
 ```powershell
-git clone https://github.com/ForthAgentManager/agent-manager.git
-cd agent-manager\manager
-py -3.11 -B -m dispatch selftest                      # first line: Selftest (...): OK
-py -3.11 -B -m dispatch --host hosta registry show    # your lanes and the pool each one draws on
-py -3.11 -B -m dispatch --host hosta roles show       # which lane is design, coordinator, reviewer ...
-py -3.11 -B -m dispatch --host hosta route --packet ..\templates\packet.example.json --dry-run
+git clone https://github.com/ForthAgentManager/agent-manager.git    # or download the zip and unzip it
+cd agent-manager
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -DryRun     # what it would do, as JSON; changes nothing
+powershell -ExecutionPolicy Bypass -File .\install.ps1             # set up this machine
+cd manager
+py -3.11 -B -m dispatch registry show    # your lanes and the pool each one draws on
+py -3.11 -B -m dispatch roles show       # which lane is design, coordinator, reviewer ...
+py -3.11 -B -m dispatch route --packet ..\templates\packet.example.json --dry-run
 ```
 
-The last command shows where a sample job would go without running anything. Run files: `dispatch plan --runfile` asks the design role for a spec and run file, and `dispatch run check | approve | start | status | stop` checks and runs one; [docs/orchestration-quickstart.md](docs/orchestration-quickstart.md) walks through a real run end to end. Full steps, with the check after each one, are in [INSTALL.md](INSTALL.md); day-to-day use is in [USAGE.md](USAGE.md). An AI agent should start at [AGENTS.md](AGENTS.md).
+`install.ps1` checks Python 3.11+ and git (offering `winget` installs, only after you confirm), finds the Claude Code, Codex, Antigravity and Vibe CLIs and asks each whether it is signed in (it never reads a token), writes this computer's host profile and `manager\config.json`, pauses lanes whose CLI is missing, can set up a local model, and finishes with `selftest`, `registry check` and `roles show`. It is safe to re-run and never writes keys; `-Yes` accepts the defaults. The last command above shows where a sample job would go without running anything. Run files: `dispatch plan --runfile` asks the design role for a spec and run file, and `dispatch run check | approve | start | status | stop` checks and runs one; [docs/orchestration-quickstart.md](docs/orchestration-quickstart.md) walks through a real run end to end. Full steps, with the check after each one, are in [INSTALL.md](INSTALL.md); day-to-day use is in [USAGE.md](USAGE.md). An AI agent should start at [AGENTS.md](AGENTS.md).
 
 ## Also included: Forth64 and a local-model agent
 

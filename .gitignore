@@ -13,3 +13,7 @@ forth/skills/*
 manager/.dispatch/
 .worker-hub/
 manager/dispatch/checks/
+state/
+manager/hosts/*.json
+!manager/hosts/hosta.json
+!manager/hosts/hostb.json
