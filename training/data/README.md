@@ -1,0 +1,1 @@
+The Forth exercises in `forth.jsonl` were newly authored for this repository and are available under the repository's MIT license. `cases` are independently specified expected results, separate from the solution. This small educational fixture is not a benchmark of real-world coding ability.
